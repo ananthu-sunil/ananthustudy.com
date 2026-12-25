@@ -36,9 +36,36 @@ export function ResourceCard({
         ? "Available"
         : item.status === "pending"
           ? "In preparation"
-          : "Document unavailable",
+          : item.status === "external"
+            ? "External resource"
+            : "Document unavailable",
       key ? " · Answer key available" : "",
     ),
+    item.attribution &&
+      h(
+        "p",
+        null,
+        item.attribution,
+        item.pageCount
+          ? " · " +
+              item.pageCount +
+              (item.pageCount === 1 ? " page · " : " pages · ") +
+              Math.ceil((item.fileSize ?? 0) / 1024) +
+              " KB"
+          : "",
+      ),
+    item.sourceUrl?.startsWith("https://") &&
+      h(
+        "a",
+        {
+          href: item.sourceUrl,
+          rel: "noopener noreferrer",
+          className: "underline",
+        },
+        item.status === "external"
+          ? "Source only · visit publisher"
+          : "Publisher source",
+      ),
     available ? actions?.(item.id) : null,
   );
 }

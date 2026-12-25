@@ -1,3 +1,4 @@
+import "./check-release.mjs";
 import { cpSync, mkdirSync, readFileSync } from "node:fs";
 const root = "node_modules/pdfjs-dist/";
 const out =

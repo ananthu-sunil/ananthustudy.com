@@ -6,6 +6,7 @@ from PIL import Image,ImageDraw
 os.makedirs('public/papers',exist_ok=True)
 for name,count in [('text',4),('rotated',3),('scan',2),('large',80)]:
     pdf=Canvas('public/papers/test-'+name+'.pdf',pagesize=(600,800),invariant=True)
+    pdf.setSubject("AnanthuSyntheticFixture")
     for i in range(count):
         if name=='rotated':
             pdf.setPageRotation([90,180,270][i])

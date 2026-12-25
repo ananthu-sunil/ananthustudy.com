@@ -6,7 +6,7 @@ for (const path of readdirSync("out", { recursive: true })) {
   if (/\.(html|js|txt|json)$/.test(path))
     assert.doesNotMatch(
       readFileSync("out/" + path, "utf8"),
-      /Geometry · Study lab|test-\(text\|scan\|large|test-(rotated|broken|scan|large)\.pdf/,
+      /Synthetic QA|AnanthuSyntheticFixture|Geometry · Study lab|test-\(text\|scan\|large|test-(rotated|broken|scan|large)\.pdf/,
       path,
     );
 }
