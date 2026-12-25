@@ -7,7 +7,6 @@ import {
   FileCheck,
   NotebookPen,
   LibraryBig,
-  FolderClock,
   Mail,
   MapPin,
 } from "lucide-react";
@@ -23,31 +22,27 @@ export function Intro({ index }: { index: number }) {
     </div>
   );
 }
-export function Classes({ library = false }) {
+export function Classes() {
   return (
     <section className="wrap blockspace">
-      <h2>{library ? "Collections by class" : "Choose your class"}</h2>
+      <h2>Choose your class</h2>
       <div className="cards grades">
-        {classes.map(([name, description, exam], i) => {
+        {classes.map(([name, description, id], i) => {
           const Icon = [BookOpen, LibraryBig, GraduationCap][i];
-          const id = "class-" + (10 + i);
+
           const content = (
             <>
               <div className="flex items-center gap-3">
                 <Icon size={21} />
                 <b>Class {10 + i}</b>
-                {!library && <ArrowUpRight className="ml-auto" />}
+                <ArrowUpRight className="ml-auto" />
               </div>
               <h3>{name}</h3>
-              <p>{library ? exam + " papers" : description}</p>
+              <p>{description}</p>
             </>
           );
-          return library ? (
-            <article key={id} className="card" id={id} tabIndex={-1}>
-              {content}
-            </article>
-          ) : (
-            <a key={id} className="card" href={"/question-papers#" + id}>
+          return (
+            <a key={id} className="card" href={"/question-papers?class=" + id}>
               {content}
             </a>
           );
@@ -112,7 +107,7 @@ export function Steps() {
     </section>
   );
 }
-export function Note({ kind }: { kind: "about" | "contact" | "papers" }) {
+export function Note({ kind }: { kind: "about" | "contact" }) {
   const [Icon, title, body] = (
     {
       about: [
@@ -124,11 +119,6 @@ export function Note({ kind }: { kind: "about" | "contact" | "papers" }) {
         Mail,
         "Contact details coming soon",
         "Once our address is verified, we’ll publish it here for resource requests, corrections and feedback. We can’t receive messages through this website yet.",
-      ],
-      papers: [
-        FolderClock,
-        "Past papers coming soon",
-        "We’re preparing the first collection. No papers are available to view or download yet.",
       ],
     } as const
   )[kind];
