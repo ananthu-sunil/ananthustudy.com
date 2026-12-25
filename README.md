@@ -4,9 +4,13 @@ Learn Smarter. Prepare Better. Achieve More.
 
 A mobile-first exam preparation library starting with Kerala SSLC, Plus One and Plus Two. The long-term aim is to support more boards across India.
 
-## Milestone 2
+## Milestone 3
 
-The homepage and footer open filtered views of the Question Papers catalogue. Students can browse subjects and share a selection while materials are being prepared. No papers, downloads, database or contact form are live.
+The homepage and footer open filtered views of the Question Papers catalogue. Students can browse subjects and share a selection while materials are being prepared. The PDF study workspace is available to approved documents. The production catalogue remains empty. No database, accounts or deployment are required.
+
+[Study workspace guide, screenshots, implementation notes and test evidence](docs/study/README.md)
+
+Use Node 24. Run `npm ci`, then `npm run dev`. The predev and prebuild scripts copy locally installed PDF.js assets. A real viewer link has the form `/study?id=RESOURCE_ID&page=2`. Unknown IDs show an unavailable state. To try the synthetic documents, follow the isolated test instructions in the study guide.
 
 ## Local development
 
@@ -34,7 +38,7 @@ CI runs installation and all four checks for pull requests targeting main and pu
 
 No deployment is configured. Before a future release, set SITE_URL to the confirmed absolute HTTPS origin in the build environment and rebuild. Without it, robots disallows crawling, the sitemap has no entries and canonical links are omitted. Use a Next.js-compatible free host after checking usage limits.
 
-Next, verify redistribution rights and metadata for a small pilot collection, then add accessible PDF viewing and downloads. Add checked solutions, study notes and a verified contact channel as they become available.
+Next, verify redistribution rights and metadata for a small pilot collection, then test reading and exports with the approved documents. Add checked solutions, study notes and a verified contact channel as they become available.
 
 ## Visual review
 
@@ -49,7 +53,7 @@ The header, footer and browser icon share the same SVG in `src/app/icon.svg`. Th
 
 ## Static hosting assessment
 
-The standard Next.js build remains the default. A separate Milestone 1.1 Node 24 trial with Next.js 16.5.3 produced all five HTML pages, 404.html, robots.txt and sitemap.xml. For a future static-only host, set `output: "export"` in Next config and declare `export const dynamic = "force-static"` in both src/app/robots.ts and src/app/sitemap.ts. Without these declarations the export trial failed on the metadata routes. Run `npx next build --webpack` and inspect the out directory. Configure the host to resolve extensionless URLs to HTML and serve the custom 404 with the correct status. Rebuild whenever the origin or catalogue changes. Revisit this choice if server-only features become necessary.
+The standard Next.js build remains the default. Run `STATIC_EXPORT=1 npm run build` for static files in out. Configure extensionless HTML URLs, preserve query strings, serve .mjs as JavaScript and return the generated 404 for unknown paths. Use HTTPS for secure browser APIs. Host at the origin root. Rebuild when documents or metadata change. Use a clean checkout without QA assets or test flags for release.
 
 ## Academic discovery
 
@@ -87,14 +91,6 @@ Search checks case-insensitive word prefixes across metadata, including aliases,
 - **M4** — Populate the typed resources array in src/catalogue/resources.ts or replace it with a generated manifest. Supply a unique ID, slug, title, board, class, applicable streams (empty for all), subject, exam, numeric year, separate session, medium, type, status, source, licence, added and updated ISO dates. Use documentRef and answerKeyId when applicable. Validate uniqueness, taxonomy, rights, references and dates before publication. Everything bundled into this client is public. Keep private storage credentials and restricted records out of it.
 - **M5** — Preserve query strings on static hosts and serve the same question-papers HTML for every selection. Follow the export notes above. Rebuild when the manifest or year options change.
 
-### Optional browser checks
+### Browser checks
 
-After building, run `npm start -- -H 127.0.0.1`. In another terminal with a compatible local Chromium binary, run the following from the project root. QA packages are isolated from project dependencies.
-
-```sh
-QA_DIR=$(mktemp -d)
-npm install --prefix "$QA_DIR" playwright-core@1.66.1 axe-core@4.14.1
-NODE_PATH="$QA_DIR/node_modules" CHROMIUM=/path/to/chromium SCREENSHOTS="$QA_DIR/images" node tests/browser.mjs
-```
-
-This checks six viewport widths, class navigation, search, combined filters, invalid links, refresh and history. Axe checks the commerce and filtered views at 360 and 1440 pixels. Browser checks are separate from the existing CI workflow.
+CI runs the six-width catalogue suite and the reader suite against an isolated static export. See [browser setup](docs/study/README.md) for local commands and limitations.

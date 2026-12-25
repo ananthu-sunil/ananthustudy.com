@@ -21,3 +21,17 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Prepare local PDF fixtures and Chromium
+        run: |
+          python -m pip install reportlab==4.4.10 Pillow==13.0.0
+          python scripts/fixtures.py
+          npx playwright-core install --with-deps chromium
+      - name: Build isolated static test site
+        run: STATIC_EXPORT=1 NEXT_PUBLIC_STUDY_TEST=1 npm run build
+      - name: Exercise catalogue and study workspace
+        run: |
+          python scripts/serve-test.py &
+          trap 'kill $!' EXIT
+          for attempt in {1..20}; do curl -fsS http://127.0.0.1:3000/ >/dev/null && break || sleep 1; done
+          node tests/browser.mjs
+          node tests/reader.mjs
