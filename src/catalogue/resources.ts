@@ -23,6 +23,7 @@ export interface Resource {
   status: "available" | "pending" | "unavailable";
   documentRef?: string;
   answerKeyId?: string;
+  solutionId?: string;
   source: string;
   licence: string;
   added: string;

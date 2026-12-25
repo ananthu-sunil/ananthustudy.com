@@ -1,3 +1,4 @@
+export const dynamic = "force-static";
 import { origin } from "../data";
 export default function robots() {
   return {

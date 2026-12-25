@@ -28,6 +28,8 @@ import {
   type Filters,
 } from "./filters";
 import { resources } from "./resources";
+import { source } from "../study/source";
+import { serialize } from "./filters";
 import { ResourceCard } from "./card";
 import { link, useLocation } from "./location";
 import "./library.css";
@@ -259,7 +261,24 @@ export default function Catalogue() {
             )}
           </div>
           {rows.slice(0, limit).map((item) => (
-            <ResourceCard key={item.id} item={item} records={resources} />
+            <ResourceCard
+              key={item.id}
+              item={item}
+              records={resources}
+              actions={(id) =>
+                source(id) ? (
+                  <a
+                    className="status"
+                    href={
+                      "/study?" +
+                      new URLSearchParams({ id, from: serialize(f) })
+                    }
+                  >
+                    Open study workspace
+                  </a>
+                ) : null
+              }
+            />
           ))}
           {rows.length > limit && (
             <button onClick={() => setLimit(limit + 24)}>Show more</button>

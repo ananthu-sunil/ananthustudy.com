@@ -311,12 +311,12 @@ a.card:hover {
   background: currentColor;
   border-radius: 50%;
 }
-ol li {
+.grades:is(ol) li {
   font-weight: 700;
   border-top: 1px solid var(--line);
   padding-top: 16px;
 }
-ol strong {
+.grades:is(ol) strong {
   margin-right: 10px;
 }
 footer {
