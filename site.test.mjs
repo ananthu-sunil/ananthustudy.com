@@ -42,3 +42,158 @@ test("Each page uses a distinct description and matches its navigation route", a
     assert.equal(live.meta(index).openGraph.url, "https://example.org" + path);
   }
 });
+
+import {
+  options,
+  grades,
+  subjects,
+  exams,
+  boards,
+} from "./src/catalogue/taxonomy.ts";
+import {
+  parse,
+  serialize,
+  change,
+  discover,
+  subjectMatches,
+} from "./src/catalogue/filters.ts";
+import { resources, resolveDocument } from "./src/catalogue/resources.ts";
+import { ResourceCard } from "./src/catalogue/card.ts";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createElement } from "react";
+
+const sample = {
+  id: "a",
+  title: "Practice set",
+  slug: "practice-set",
+  board: "kerala",
+  class: "plus-one",
+  streams: ["commerce"],
+  subject: "computer-application",
+  exam: "christmas",
+  year: 2025,
+  session: "December",
+  medium: "english",
+  type: "paper",
+  status: "pending",
+  source: "Test",
+  licence: "test only",
+  added: "2025-01-01",
+  updated: "2025-01-01",
+};
+const query =
+  "class=plus-one&stream=commerce&subject=computer-application&exam=christmas&year=2025";
+test("All class links and subject and exam references resolve", () => {
+  for (const [name, , id] of classes) {
+    assert.ok(boards.kerala.classes.includes(id));
+    assert.equal(grades[id].name, name);
+    const available = options("kerala", id);
+    assert.ok(available.subjects.length);
+    for (const key of available.subjects) assert.ok(subjects[key]);
+    for (const key of available.exams) assert.ok(exams[key]);
+  }
+});
+test("SSLC has no stream and higher secondary has shared and distinct subjects", () => {
+  assert.deepEqual(options("kerala", "sslc").streams, []);
+  const science = options("kerala", "plus-one", "science").subjects;
+  assert.ok(
+    science.includes("english") &&
+      science.includes("physics") &&
+      !science.includes("accountancy"),
+  );
+});
+test("URLs round-trip and reset without stale defaults", () => {
+  assert.equal(serialize(parse(query).filters), query);
+  assert.equal(serialize(parse("").filters), "");
+  assert.equal(serialize({}), "");
+});
+test("Malformed, repeated and unsupported selections are safe", () => {
+  for (const q of [
+    "class=__proto__",
+    "class=sslc&class=plus-one",
+    "year=2025abc",
+    "medium=constructor",
+    "exam=%ZZ",
+    "board=unknown",
+    "class=sslc&stream=science",
+  ]) {
+    assert.ok(parse(q).invalid, q);
+  }
+});
+test("Changes retain compatible criteria and drop invalid ones", () => {
+  const f = parse(query).filters;
+  assert.equal(change(f, { stream: "science" }).subject, undefined);
+  assert.equal(change(f, { class: "sslc" }).stream, undefined);
+  assert.equal(change(f, { class: "sslc" }).year, "2025");
+  assert.equal(
+    change({ ...f, subject: "english" }, { stream: "science" }).subject,
+    "english",
+  );
+});
+test("Tokens search titles, aliases, classes, streams, sessions, examinations and years", () => {
+  assert.ok(subjectMatches("mathematics", "MaTHs"));
+  assert.deepEqual(
+    discover([sample], {
+      q: " PRACTICE   CA class 11 commerce Christmas 2025 dec ",
+    }),
+    [sample],
+  );
+  assert.deepEqual(discover([sample], { q: "physics" }), []);
+});
+test("Combined filters narrow search and shared records match streams", () => {
+  const f = parse(query + "&medium=english&type=paper&q=ca").filters;
+  assert.deepEqual(
+    discover([sample, { ...sample, id: "b", medium: "malayalam" }], f),
+    [sample],
+  );
+  assert.equal(
+    discover([{ ...sample, subject: "english", streams: [] }], {
+      stream: "science",
+    }).length,
+    1,
+  );
+});
+test("Deterministic newest-first order with unique ids", () => {
+  assert.deepEqual(
+    discover([sample, sample, { ...sample, id: "b", year: 2026 }], {}).map(
+      (x) => x.id,
+    ),
+    ["b", "a"],
+  );
+  assert.deepEqual(discover(resources, {}), []);
+});
+test("Unavailable cards cannot expose document actions", () => {
+  for (const status of ["pending", "unavailable", "available"]) {
+    const item = { ...sample, status };
+    const html = renderToStaticMarkup(
+      createElement(ResourceCard, {
+        item,
+        records: [item],
+        actions: () => "Download",
+      }),
+    );
+    assert.match(html, /Computer Application/);
+    assert.doesNotMatch(html, /Download/);
+  }
+  assert.equal(
+    resolveDocument("a", [{ ...sample, documentRef: "private" }]),
+    undefined,
+  );
+});
+test("Available card delegates actions by stable ID and resolves the related key", () => {
+  const item = {
+    ...sample,
+    status: "available",
+    documentRef: "fixture",
+    answerKeyId: "key",
+  };
+  const html = renderToStaticMarkup(
+    createElement(ResourceCard, {
+      item,
+      records: [item, { ...item, id: "key", type: "answer-key" }],
+      actions: (id) => "action-" + id,
+    }),
+  );
+  assert.match(html, /Answer key available/);
+  assert.match(html, /action-a/);
+});

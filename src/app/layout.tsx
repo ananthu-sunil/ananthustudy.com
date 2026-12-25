@@ -47,8 +47,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </div>
             <div>
               <b>Classes</b>
-              {classes.map(([name], i) => (
-                <a key={name} href={"/question-papers#class-" + (10 + i)}>
+              {classes.map(([name, , id], i) => (
+                <a key={name} href={"/question-papers?class=" + id}>
                   {name} · Class {10 + i}
                 </a>
               ))}

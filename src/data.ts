@@ -7,7 +7,7 @@ export const pages = [
   [
     "/question-papers",
     "Question Papers",
-    "Past papers will be organised by class, subject and exam year.",
+    "Browse subjects and filter the Kerala question paper catalogue by class, exam and year.",
   ],
   [
     "/resources",
@@ -26,21 +26,9 @@ export const pages = [
   ],
 ] as const;
 export const classes = [
-  [
-    "SSLC",
-    "Kerala Secondary School Leaving Certificate",
-    "SSLC public examination",
-  ],
-  [
-    "Plus One",
-    "First-year Higher Secondary examination",
-    "First-year Higher Secondary",
-  ],
-  [
-    "Plus Two",
-    "Second-year Higher Secondary examination",
-    "Second-year Higher Secondary",
-  ],
+  ["SSLC", "Kerala Secondary School Leaving Certificate", "sslc"],
+  ["Plus One", "First-year Higher Secondary examination", "plus-one"],
+  ["Plus Two", "Second-year Higher Secondary examination", "plus-two"],
 ];
 export const origin = process.env.SITE_URL
   ? new URL(process.env.SITE_URL).origin

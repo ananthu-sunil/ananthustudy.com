@@ -1,0 +1,286 @@
+.library {
+  padding-block: 18px var(--space);
+}
+.library .crumb,
+.library .crumb li,
+.library .lookup,
+.library button,
+.library .choices,
+.library .chips,
+.library aside h2,
+.feedback {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.library .crumb,
+.library .chips,
+.library .choices {
+  flex-wrap: wrap;
+}
+.crumb {
+  font-size: 14px;
+  color: var(--muted);
+}
+.crumb a,
+.crumb span {
+  display: block;
+  line-height: 44px;
+}
+.library h1 {
+  font-size: clamp(30px, 4vw, 42px);
+}
+.lookup,
+.library select,
+.library button,
+.library aside {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--small);
+}
+.lookup {
+  padding: 0 16px;
+  color: var(--muted);
+  margin: 18px 0 14px;
+  box-shadow: var(--shadow);
+}
+.lookup input {
+  width: 100%;
+  min-width: 0;
+  height: 54px;
+  color: var(--ink);
+}
+.lookup input::placeholder {
+  color: var(--muted);
+}
+.lookup:focus-within {
+  outline: 2px solid var(--primary);
+}
+.lookup input:focus {
+  outline: none;
+}
+.library button {
+  min-height: 44px;
+  padding: 9px 14px;
+  font-weight: 700;
+  cursor: pointer;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.library button:hover,
+.library button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--deep);
+  border-color: var(--primary);
+}
+.library svg {
+  flex: none;
+}
+.picks,
+.subjects,
+.rail {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.library .picks button {
+  font-size: 18px;
+  justify-content: center;
+}
+.picks small {
+  margin: 0;
+  letter-spacing: 0;
+  font-weight: 600;
+  font-size: 14px;
+}
+.library .picks [aria-pressed="true"],
+.library .choices [aria-pressed="true"] {
+  background: var(--primary);
+  color: white;
+}
+.picks [aria-pressed="true"] small {
+  color: white;
+}
+.library .choices {
+  margin-top: 12px;
+}
+.rail {
+  grid-template-columns: 255px minmax(0, 1fr);
+  align-items: start;
+  gap: 28px;
+  margin-top: 24px;
+}
+.rail h2 {
+  font-size: 23px;
+}
+.library aside {
+  padding: 20px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.library aside h2 {
+  font-size: 19px;
+}
+.library aside label {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  margin-top: 14px;
+}
+.library select {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin-top: 5px;
+  padding-inline: 8px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+}
+.library .filterToggle {
+  display: none;
+}
+.chips {
+  margin-bottom: 15px;
+}
+.library .chips button {
+  max-width: 100%;
+  font-size: 14px;
+  color: var(--deep);
+  border-radius: 24px;
+  background: var(--surface);
+}
+.library .chips button:last-child {
+  background: white;
+  border: none;
+  text-decoration: underline;
+}
+.library .hint,
+.feedback p {
+  font-size: 15px;
+  margin-top: 5px;
+}
+.subjects {
+  margin-top: 15px;
+}
+.subjects svg,
+.feedback svg {
+  color: var(--primary);
+}
+.library .feedback {
+  margin-top: 20px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 20px;
+  gap: 16px;
+}
+.feedback h3 {
+  font-size: 18px;
+}
+.library article {
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 64rem) {
+  .subjects {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 55rem) {
+  .rail {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    margin-top: 14px;
+  }
+  .library aside {
+    padding: 0;
+    background: white;
+    border: none;
+  }
+  .library .filterToggle {
+    display: flex;
+    background: var(--surface);
+    width: 100%;
+    justify-content: center;
+    color: var(--deep);
+  }
+  #fields:not(.expanded),
+  .library aside h2 {
+    display: none;
+  }
+  .library select {
+    font-size: 16px;
+  }
+}
+@media (max-width: 38rem) {
+  .library {
+    padding-top: 6px;
+  }
+  .library .row {
+    gap: 0;
+  }
+  .library .crumb {
+    gap: 0 6px;
+    font-size: 13px;
+  }
+  .library h1 {
+    margin: 7px 0;
+  }
+  .library .picks,
+  .library .choices,
+  .subjects {
+    gap: 7px;
+  }
+  .library .picks button {
+    flex-direction: column;
+    font-size: 15px;
+    gap: 2px;
+    padding: 8px 2px;
+  }
+  .library .choices button {
+    flex: auto;
+    justify-content: center;
+    font-size: 14px;
+    padding: 7px;
+  }
+  .library .subjects button {
+    font-size: 14px;
+    padding: 9px;
+    gap: 6px;
+  }
+  .library .feedback {
+    padding: 16px;
+    align-items: flex-start;
+    gap: 9px;
+  }
+  .lookup {
+    padding: 0 9px;
+    font-size: 15px;
+    margin: 14px 0 10px;
+  }
+}
+@media (max-width: 24rem) {
+  .subjects svg {
+    display: none;
+  }
+}
+@media (max-width: 38rem) {
+  .library .chips {
+    gap: 5px;
+  }
+  .library .chips button {
+    padding-inline: 8px;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .library .crumb li {
+    gap: 3px;
+  }
+  .library .crumb span {
+    line-height: 1.5;
+  }
+  .lookup input {
+    font-size: 16px;
+  }
+}
