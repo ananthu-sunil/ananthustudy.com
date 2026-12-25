@@ -135,6 +135,10 @@ def group(lines):
             )
             continue
         m = QUESTION.match(text)
+        if m and q and int(m[1]) < q["number"] and ")" in m[0]:
+            # "1)" below an open higher question is a misread roman label such
+            # as "i)", not a new question. Keep the line as continuation text.
+            m = None
         if m:
             number, rest = int(m[1]), text[m.end() :]
             if pending_or and q and number == q["number"]:

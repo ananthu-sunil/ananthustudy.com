@@ -85,6 +85,14 @@ class GroupTests(unittest.TestCase):
         self.assertEqual(b[0]["text"], "Find 1.5 kg of x")
         self.assertEqual(b[0]["evidence"][0]["line"], 0)
 
+    def test_misread_roman_label_is_not_a_new_question(self):
+        b = group(lines("22. a) Which relation holds?", "1) a = 0.7 x", "23. Next"))
+        self.assertEqual([x["number"] for x in b], [22, 23])
+        self.assertIn(
+            "1) a = 0.7 x",
+            " ".join([b[0]["text"], *(p["text"] for p in b[0].get("parts", []))]),
+        )
+
     def test_unsupported_trailing_bracket_stays_in_text(self):
         b = group(lines("1. Use the set (a, b)"))
         self.assertEqual(b[0]["text"], "Use the set (a, b)")

@@ -112,9 +112,7 @@ def convert(a, w, path, out, langs):
         "generated_pages": typo.get("pages") if rendered else None,
         "questions": report["questions"],
         "maximum_attainable": report["optional_maximum"],
-        "math_review": sum(
-            "mathematics" in str(r["reason"]).lower() for r in review
-        ),
+        "math_review": sum("mathematics" in str(r["reason"]).lower() for r in review),
         "uncertain_figures": figures,
         "structural_errors": len(report["structural_errors"]),
         "manual_review": len(review),
@@ -196,9 +194,7 @@ def process(a, w, path, out, action):
 
 def run(a):
     if a.action == "doctor":
-        code, rows = doctor.run(
-            resolve(a.question_languages, a.lang), a.work
-        )
+        code, rows = doctor.run(resolve(a.question_languages, a.lang), a.work)
         return {
             "checks": rows,
             "failed": sum(r["mandatory"] and not r["ok"] for r in rows),
@@ -244,7 +240,11 @@ def run(a):
         try:
             if (
                 is_link(p)
-                or any(is_link(q) for q in p.parents if q.is_relative_to(path) and q != path)
+                or any(
+                    is_link(q)
+                    for q in p.parents
+                    if q.is_relative_to(path) and q != path
+                )
                 or not p.resolve().is_relative_to(path)
             ):
                 raise ValueError("unsafe input")
@@ -268,7 +268,26 @@ def run(a):
 
 
 def main():
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(
+        prog="python -m digitize_tool",
+        description=(
+            "Assisted private reconstruction of exam papers. Drafts can be wrong "
+            "and always need human verification. Keep inputs, workspaces and "
+            "outputs outside the repository; nothing generated is committed."
+        ),
+        epilog=(
+            "Actions: doctor (check dependencies), inspect, extract, convert "
+            "(inspect+extract+render+verify, never signs off), correct "
+            '(--corrections; use "confirm": true to confirm a verified item), '
+            "render, verify and report (write review.html), benchmark "
+            "(--expect-questions, --expect-maximum), batch, signoff, handoff, "
+            "sample. Exit codes: 0 success, 2 error or failed document, "
+            "3 verify found the document not academically verified. "
+            "Windows: scripts/setup-digitization.ps1; set DIGITIZE_FONTS and put "
+            "Tesseract on PATH for the current session only. See "
+            "docs/digitization.md."
+        ),
+    )
     parser.add_argument(
         "action",
         choices=[
@@ -293,7 +312,11 @@ def main():
     parser.add_argument(
         "--question-languages",
         default=None,
-        help="Question languages: en (default) or en,ml",
+        help=(
+            "Question languages: en (default, English only) or en,ml "
+            "(reactivates dormant Malayalam processing; needs Tesseract mal). "
+            "The cover is always bilingual. Only this option selects the mode."
+        ),
     )
     parser.add_argument(
         "--lang", default=None, help=argparse.SUPPRESS

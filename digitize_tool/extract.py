@@ -46,6 +46,90 @@ def region_language(lines):
     return "ml" if m > e * 0.55 and m > 0 else "en"
 
 
+STOP = frozenset(
+    [
+        "the",
+        "of",
+        "is",
+        "a",
+        "an",
+        "and",
+        "to",
+        "in",
+        "if",
+        "what",
+        "with",
+        "at",
+        "by",
+        "for",
+        "its",
+        "are",
+        "from",
+        "that",
+        "as",
+        "on",
+        "be",
+        "this",
+        "which",
+        "it",
+        "or",
+        "two",
+        "one",
+        "each",
+        "find",
+    ]
+)
+
+
+def _evidence(lines):
+    """Mean OCR confidence and English function-word rate of a column."""
+    words = re.findall("[A-Za-z]+", " ".join(l["text"] for l in lines))
+    conf = sum(l["confidence"] for l in lines) / len(lines) if lines else 0.0
+    return conf, sum(w.lower() in STOP for w in words) / max(1, len(words)), len(words)
+
+
+def latin_noise_columns(columns):
+    """Columns of Malayalam that English-only OCR read as Latin noise.
+
+    In ``en`` mode the OCR has no Malayalam model, so a Malayalam column comes
+    back as low-confidence Latin letters that ``script`` calls English. A column
+    is flagged only when it has enough text, reads poorly with almost no English
+    function words, and a sibling column on the same page reads clearly as
+    English, so a merely poor English scan is never discarded.
+    """
+    stats = {c: _evidence(v) for c, v in columns.items()}
+    clear = {c for c, (q, r, n) in stats.items() if q >= 0.6 and r >= 0.25 and n >= 8}
+    # Equation-heavy Malayalam columns keep a few function words; compare with
+    # the clear sibling instead of using the absolute rate alone.
+    best = max((stats[c][1] for c in clear), default=0.0)
+    return {
+        c
+        for c, (q, r, n) in stats.items()
+        if clear - {c} and n >= 8 and q < 0.5 and (r < 0.15 or r < 0.5 * best)
+    }
+
+
+def latin_noise_page(lines):
+    """A single-column page of Malayalam that English-only OCR read as noise.
+
+    Same evidence as ``latin_noise_columns`` without a sibling column: enough
+    words, low confidence and almost no English function words. Used on pages
+    after the cover when Malayalam questions are not requested.
+    """
+    q, r, n = _evidence(lines)
+    return n >= 8 and q < 0.5 and r < 0.15
+
+
+def clean_number(text):
+    """Repair OCR noise around a leading question number.
+
+    Drops stray marks before the number (``|``, ``;``, replacement characters)
+    and reads ``13, Text`` as ``13. Text``. Only the numbering is touched.
+    """
+    text = re.sub(r"^[^\w(]+(?=\d{1,3}\s*[.),])", "", text)
+    return re.sub(r"^(\d{1,3}),\s+(?=[A-Za-z(])", r"\1. ", text)
+
+
 def digest(p):
     with p.open("rb") as f:
         return hashlib.file_digest(f, "sha256").hexdigest()
@@ -137,7 +221,25 @@ def layout(im):
         and min(ink[:a].mean(), ink[b:].mean()) > 0.01
     ):
         return x
-    return 0
+    return broken_divider(im)
+
+
+def broken_divider(im):
+    """Locate a faint or dashed vertical rule that Hough detection missed.
+
+    Dilating joins small breaks. A column qualifies when its longest vertical run
+    covers at least a fifth of the page height, which running text never does.
+    """
+    h, w = im.shape
+    lo, hi = int(0.40 * w), int(0.60 * w)
+    dark = cv2.dilate((im[:, lo:hi] < 145).astype(np.uint8), np.ones((9, 3), np.uint8))
+    run = np.zeros(dark.shape[1], int)
+    best = run.copy()
+    for row in dark:
+        run = (run + 1) * row
+        best = np.maximum(best, run)
+    x = int(best.argmax())
+    return lo + x if best[x] >= 0.2 * h else 0
 
 
 def tsv(raw, offset, width, height):
@@ -373,6 +475,34 @@ def section_rule(text):
     return {"first": a, "last": b, "points": p, "take": t}, mismatch
 
 
+def reread_section(im, box):
+    """Re-read a section heading whose rule did not parse.
+
+    A single misread digit (for example the number of questions to answer)
+    hides the whole section. Re-run OCR on the heading line at other scales
+    and keep the first reading that parses. Returns ``(None, True)`` if none do.
+    """
+    h, width = im.shape
+    x0, y0, x1, y1 = [round(v * size) for v, size in zip(box, [width, h, width, h])]
+    pad = max(2, (y1 - y0) // 4)
+    line = im[max(0, y0 - pad) : y1 + pad, max(0, x0 - pad) : x1 + pad]
+    if line.size == 0:
+        return None, True
+    for scale, psm in ((1.5, "7"), (2, "7"), (1.5, "6"), (2, "6")):
+        big = cv2.resize(line, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+        try:
+            text = tool(
+                ["-l", "eng", "--psm", psm, "--dpi", "200"],
+                cv2.imencode(".png", big)[1].tobytes(),
+            )
+        except ValueError:
+            return None, True
+        sec, mismatch = section_rule(text)
+        if sec:
+            return sec, mismatch
+    return None, True
+
+
 def classify(text):
     if re.search(r"join now|downloaded from|https?://|hsslive", text, re.IGNORECASE):
         return "mark"
@@ -532,12 +662,28 @@ def extract(path, w, langs=("en",), px=2400, mb=24, pages=120, m4=None):
                     front, path, m4
                 )
                 doc["rights"]["attribution"] = doc["meta"].get("attribution", "")
+            noise = (
+                latin_noise_columns(
+                    {
+                        c: [l for l in lines if l["column"] == c]
+                        for c in range(page["columns"])
+                    }
+                )
+                if "ml" not in langs and page["columns"] > 1
+                else {0}
+                if "ml" not in langs and n > 1 and latin_noise_page(lines)
+                else set()
+            )
+            for col in sorted(noise):
+                doc["flags"].append(
+                    f"Page {n} column {col + 1} read as non-English text and excluded"
+                )
             for col in range(page["columns"]):
                 body = [l for l in lines if l["column"] == col]
-                region = region_language(body)
+                region = "ml" if col in noise else region_language(body)
                 regions[n, col] = region
                 for i, l in enumerate(body):
-                    text = re.sub(r"^[|;: ]+(?=\d+[.)])", "", l["text"])
+                    text = clean_number(l["text"])
                     kind = classify(text)
                     box = l["bbox"]
                     if kind == "mark":
@@ -565,7 +711,9 @@ def extract(path, w, langs=("en",), px=2400, mb=24, pages=120, m4=None):
                         continue
                     page_text.append(box)
                     own = script(text)
-                    language = region if own == "neutral" else own
+                    language = (
+                        "ml" if col in noise else region if own == "neutral" else own
+                    )
                     if language not in langs:
                         # Excluded text still tracks the region's question number.
                         if kind == "question":
@@ -618,6 +766,8 @@ def extract(path, w, langs=("en",), px=2400, mb=24, pages=120, m4=None):
                             sec, mismatch = section_rule(
                                 " ".join(x["text"] for x in body[i : i + 3])
                             )
+                            if not sec:
+                                sec, mismatch = reread_section(im, box)
                             if sec:
                                 doc["sections"].append(sec)
                             if mismatch:

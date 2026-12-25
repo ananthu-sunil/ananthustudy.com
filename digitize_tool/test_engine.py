@@ -23,6 +23,7 @@ from .extract import (
 from .render import asset, fonts, heading, mathml, render
 from .review import content_digest, load, verify, write
 from .sample import sample
+from .testenv import needs_fonts
 
 
 class Engine(unittest.TestCase):
@@ -149,6 +150,7 @@ class Engine(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Missing"):
             fonts(str(self.w))
 
+    @needs_fonts
     def test_omission(self):
         del self.d["rights"]["permission"]
         with self.assertRaisesRegex(ValueError, "authority"):
@@ -172,6 +174,7 @@ class Engine(unittest.TestCase):
         self.assertIn("parts 1", reasons)
         self.assertIn("en numbering", reasons)
 
+    @needs_fonts
     def test_batch(self):
         before = digest(self.path)
         (self.inbox / "copy.pdf").write_bytes(self.path.read_bytes())
@@ -188,6 +191,7 @@ class Engine(unittest.TestCase):
             self.assertEqual(run(self.a)["failed"], 0)
         self.assertEqual(before, digest(self.path))
 
+    @needs_fonts
     def test_signoff(self):
         for q in self.d["blocks"]:
             q["checked"] = content_digest(q, self.w)
@@ -212,6 +216,7 @@ class Engine(unittest.TestCase):
         write(self.w, "document", self.d)
         self.assertFalse(verify(self.w, self.pdf)["academically_verified"])
 
+    @needs_fonts
     def test_render(self):
         hashes = []
         for grade, year, subject in [

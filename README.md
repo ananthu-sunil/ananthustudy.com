@@ -6,7 +6,7 @@ A mobile-first exam preparation library starting with Kerala SSLC, Plus One and 
 
 ## Milestone 4.1 — private reconstruction
 
-[Digitisation setup, reference measurements, review workflow and limitations](docs/digitization.md). The optional Python workflow creates private drafts. Academic sign-off and redistribution approval remain separate.
+[Digitisation setup, reference measurements, review workflow and limitations](docs/digitization.md). The optional Python workflow creates private drafts. Questions are English-only by default (`--question-languages en`); Malayalam question processing is dormant and runs only with `--question-languages en,ml`. The cover always carries both English and Malayalam instructions. Windows setup: `scripts/setup-digitization.ps1`, then `python -m digitize_tool doctor` and `convert`. Drafts need human verification before use. No PDFs or generated artifacts are committed. Academic sign-off and redistribution approval remain separate.
 
 ## Milestone 4
 

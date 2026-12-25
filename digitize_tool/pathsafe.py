@@ -29,7 +29,9 @@ def reject_links(path, beneath=False):
     """
     path = Path(os.path.abspath(path))
     if is_link(path):
-        raise ValueError("Links, junctions and reparse points are not allowed: " + str(path))
+        raise ValueError(
+            "Links, junctions and reparse points are not allowed: " + str(path)
+        )
     for parent in path.parents:
         if parent != parent.parent and (parent.is_symlink() or parent.is_junction()):
             raise ValueError("Path passes through a link or junction: " + str(parent))

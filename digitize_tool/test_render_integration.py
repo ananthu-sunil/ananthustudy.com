@@ -122,6 +122,29 @@ class RenderIntegration(unittest.TestCase):
             final = i == len(pages) - 1
             self.assertEqual("P.T.O." in lines, i % 2 == 0 and not final, i)
 
+    def test_question_taller_than_a_page_continues(self):
+        parts = [
+            {
+                "kind": "part",
+                "label": c,
+                "text": "Derive the result step by step. " * 25,
+            }
+            for c in "abcdef"
+        ]
+        self.d["blocks"] = self.d["blocks"][:1] + [
+            {
+                "kind": "question",
+                "lang": "en",
+                "number": 1,
+                "text": "Answer.",
+                "parts": parts,
+            }
+        ]
+        report = render(self.d, self.w, self.pdf)
+        self.assertGreaterEqual(report["pages"], 3)
+        body = " ".join(" ".join(self.pages()[1:]).split())
+        self.assertEqual(body.count("Derive the result"), 6 * 25)
+
     def test_missing_glyph_fails(self):
         self.d["blocks"][1]["text"] += " \u4e2d"
         with self.assertRaisesRegex(ValueError, "Unsupported glyphs"):

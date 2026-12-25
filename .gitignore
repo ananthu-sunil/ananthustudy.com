@@ -13,3 +13,20 @@ out/
 public/papers/approved/*.pdf
 __pycache__/
 .ruff_cache/
+
+# Private digitization artifacts (never commit source papers, extracted text, crops or reports)
+.hypothesis/
+.digitization/
+ExamReview/
+digitization-review/
+reference-files/
+incoming/
+*.pdf
+*.png
+review.html
+review.json
+academic.json
+mathematics.json
+benchmark.json
+extraction.json
+signoff.json

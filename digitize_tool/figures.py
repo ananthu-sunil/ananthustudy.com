@@ -17,6 +17,22 @@ MAX_PAGE_FRACTION = 0.85  # larger components are page frames, not figures
 SAME = 12  # 64x64 mean absolute difference below this means duplicate
 
 
+EDGE = 0.005  # a component touching the page edge is a scan or binding mark
+MARGIN = 0.06  # top and bottom bands hold running headers and watermarks
+RULE = 0.03  # a long component thinner than this share of the page is a rule
+
+
+def scan_artifact(x, y, a, b, width, height):
+    """True for page-edge shadows, header or footer bands and divider rules."""
+    if x <= EDGE * width or y <= EDGE * height:
+        return True
+    if x + a >= (1 - EDGE) * width or y + b >= (1 - EDGE) * height:
+        return True
+    if y + b <= MARGIN * height or y >= (1 - MARGIN) * height:
+        return True
+    return min(a / width, b / height) <= RULE and max(a / width, b / height) >= 0.2
+
+
 def detect(im, text_boxes):
     """Return normalized ``[x0, y0, x1, y1]`` boxes of non-text ink regions.
 
@@ -40,6 +56,8 @@ def detect(im, text_boxes):
         if a <= MIN_SIDE * width or b <= MIN_SIDE * height:
             continue
         if a > MAX_PAGE_FRACTION * width and b > MAX_PAGE_FRACTION * height:
+            continue
+        if scan_artifact(x, y, a, b, width, height):
             continue
         density = (ink[y : y + b, x : x + a] > 0).mean()
         if MIN_DENSITY <= density <= MAX_DENSITY:
@@ -69,7 +87,9 @@ def overlaps(box, grids, share=0.5):
         h = min(box[3], g[3]) - max(box[1], g[1])
         if w <= 0 or h <= 0:
             continue
-        small = min((box[2] - box[0]) * (box[3] - box[1]), (g[2] - g[0]) * (g[3] - g[1]))
+        small = min(
+            (box[2] - box[0]) * (box[3] - box[1]), (g[2] - g[0]) * (g[3] - g[1])
+        )
         if small > 0 and w * h / small >= share:
             return True
     return False

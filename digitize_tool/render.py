@@ -93,7 +93,9 @@ def block(q, w):
     if q.get("label") and q.get("kind") in ("part", "option"):
         text = escape("(" + str(q["label"]) + ") ") + text
     if q.get("score") is not None and not q.get("printed_number"):
-        text = '<span class="score">' + escape(shown_score(q["score"])) + "</span>" + text
+        text = (
+            '<span class="score">' + escape(shown_score(q["score"])) + "</span>" + text
+        )
     html = '<div class="text">' + text + "</div>"
     if q.get("math"):
         html += mathml(q["math"])
@@ -273,6 +275,26 @@ def render(doc, w, out):
      box=next()
      if(prev?.querySelector('.heading'))box.append(prev)
      box.append(el)
+     // A question taller than a page continues on the next page, child by child.
+     const q=el.querySelector('.q')
+     if(box.scrollHeight>box.clientHeight+1&&q&&q.children.length==2&&q.lastElementChild.children.length>1){
+      const kids=Array.from(q.lastElementChild.children)
+      let cur=q.lastElementChild
+      cur.replaceChildren()
+      for(const k of kids){
+       cur.append(k)
+       if(box.scrollHeight>box.clientHeight+1&&cur.children.length>1){
+        k.remove()
+        box=next()
+        const c=el.cloneNode(true)
+        c.querySelector('.q').firstElementChild.textContent=''
+        cur=c.querySelector('.q').lastElementChild
+        cur.replaceChildren()
+        box.append(c)
+        cur.append(k)
+       }
+      }
+     }
     }
    }
    const pages=Array.from(document.querySelectorAll('article')),errors=[]

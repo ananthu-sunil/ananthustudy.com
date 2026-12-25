@@ -109,7 +109,16 @@ class Overlap(unittest.TestCase):
         kept = [{"page": 2, "bbox": [0.1, 0.1, 0.5, 0.15], "question": 1}]
         with tempfile.TemporaryDirectory() as t:
             place(
-                im, 2, page, kept, {}, [], ("en",), [], {"flags": []}, Path(t),
+                im,
+                2,
+                page,
+                kept,
+                {},
+                [],
+                ("en",),
+                [],
+                {"flags": []},
+                Path(t),
                 lambda *a: "assets/x.png",
             )
         self.assertEqual(page.get("figures", []), [])
@@ -125,7 +134,16 @@ class Overlap(unittest.TestCase):
         doc = {"flags": []}
         with tempfile.TemporaryDirectory() as t:
             place(
-                im, 2, page, kept, {}, [], ("en",), [], doc, Path(t),
+                im,
+                2,
+                page,
+                kept,
+                {},
+                [],
+                ("en",),
+                [],
+                doc,
+                Path(t),
                 lambda *a: "assets/x.png",
             )
         self.assertEqual(len(page["figures"]), 1)
@@ -143,9 +161,21 @@ class Attach(unittest.TestCase):
         self.doc["pages"] = [
             {
                 "figures": [
-                    {"question": 1, "bbox": [0.1, 0.2, 0.4, 0.4], "asset": "assets/fig.png"},
-                    {"question": None, "bbox": [0.1, 0.5, 0.4, 0.6], "asset": "assets/fig.png"},
-                    {"question": 9, "bbox": [0.1, 0.7, 0.4, 0.8], "asset": "assets/fig.png"},
+                    {
+                        "question": 1,
+                        "bbox": [0.1, 0.2, 0.4, 0.4],
+                        "asset": "assets/fig.png",
+                    },
+                    {
+                        "question": None,
+                        "bbox": [0.1, 0.5, 0.4, 0.6],
+                        "asset": "assets/fig.png",
+                    },
+                    {
+                        "question": 9,
+                        "bbox": [0.1, 0.7, 0.4, 0.8],
+                        "asset": "assets/fig.png",
+                    },
                 ],
                 "tables": [
                     {
@@ -193,7 +223,9 @@ class Attach(unittest.TestCase):
         # Ragged rows are a structural table error.
         self.doc["blocks"][2]["tables"][0]["table"] = [["a", "b"], ["1"]]
         write(self.w, "document", self.doc)
-        self.assertIn("table 2", verify(self.w, self.w / "none.pdf")["structural_errors"])
+        self.assertIn(
+            "table 2", verify(self.w, self.w / "none.pdf")["structural_errors"]
+        )
 
 
 if __name__ == "__main__":

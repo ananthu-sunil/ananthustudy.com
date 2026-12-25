@@ -15,6 +15,7 @@ import fitz
 from . import __main__ as cli
 from .__main__ import main
 from .review import load, write
+from .testenv import needs_fonts
 
 SUMMARY_FIELDS = {
     "source",
@@ -42,7 +43,10 @@ def build(path):
         pages = [
             [(100, "General instructions " * 3)],
             [
-                (80, "Answer any 2 questions from 1 to 2. Each carries 2 score (2 x 2 = 4)"),
+                (
+                    80,
+                    "Answer any 2 questions from 1 to 2. Each carries 2 score (2 x 2 = 4)",
+                ),
                 (100, "1. Name the device that converts light into electric"),
                 (115, "current and state the principle it uses (2)"),
                 (170, "2. Explain the working of a simple pendulum in detail"),
@@ -87,6 +91,7 @@ class Base(unittest.TestCase):
 
 
 class Convert(Base):
+    @needs_fonts
     def test_json_summary_fields_exit_zero_and_no_signoff(self):
         code, out, _ = self.convert("--json")
         self.assertEqual(code, 0)
@@ -101,6 +106,7 @@ class Convert(Base):
         self.assertTrue((self.w / "review.html").is_file())
         self.assertEqual(sha(self.pdf), self.before)
 
+    @needs_fonts
     def test_text_summary_lines(self):
         code, out, _ = self.convert()
         self.assertEqual(code, 0)
@@ -124,6 +130,7 @@ class Convert(Base):
         self.assertFalse((self.w / "signoff.json").exists())
         self.assertEqual(sha(self.pdf), self.before)
 
+    @needs_fonts
     def test_rerun_keeps_corrections(self):
         self.assertEqual(self.convert("--json")[0], 0)
         extraction = (self.w / "extraction.json").read_bytes()
@@ -138,6 +145,7 @@ class Convert(Base):
         self.assertEqual((self.w / "extraction.json").read_bytes(), extraction)
         self.assertFalse((self.w / "signoff.json").exists())
 
+    @needs_fonts
     def test_different_source_in_same_workspace_refused(self):
         self.assertEqual(self.convert("--json")[0], 0)
         other = self.src / "other.pdf"
@@ -150,6 +158,7 @@ class Convert(Base):
 
 
 class Benchmark(Base):
+    @needs_fonts
     def test_benchmark_end_to_end(self):
         self.assertEqual(self.convert("--json")[0], 0)
         code, out, _ = self.cli(
@@ -182,6 +191,7 @@ class Benchmark(Base):
         self.assertEqual(code, 2)
         self.assertIn("error", json.loads(err))
 
+    @needs_fonts
     def test_benchmark_input_must_be_a_file(self):
         self.assertEqual(self.convert("--json")[0], 0)
         code, _, err = self.cli("benchmark", "--work", self.w, "--input", self.src)
@@ -197,7 +207,13 @@ class UnsafePaths(Base):
 
     def test_output_inside_source_directory_refused(self):
         msg = self.error(
-            "convert", "--input", self.src, "--work", self.w, "--output", self.src / "o.pdf"
+            "convert",
+            "--input",
+            self.src,
+            "--work",
+            self.w,
+            "--output",
+            self.src / "o.pdf",
         )
         self.assertTrue(msg)
 
@@ -243,6 +259,7 @@ class UnsafePaths(Base):
 
 
 class BatchResume(Base):
+    @needs_fonts
     def test_rerun_skips_finished_and_continues_after_failure(self):
         second = self.src / "second.pdf"
         with fitz.open() as d:
@@ -257,7 +274,15 @@ class BatchResume(Base):
                 raise RuntimeError("interrupted")
             return real(doc, w, out)
 
-        args = ("batch", "--input", self.src, "--work", self.w, "--output", self.base / "d")
+        args = (
+            "batch",
+            "--input",
+            self.src,
+            "--work",
+            self.w,
+            "--output",
+            self.base / "d",
+        )
         with mock.patch.object(cli, "render", side_effect=flaky):
             code, out, _ = self.cli(*args)
         first = json.loads(out)
@@ -272,7 +297,9 @@ class BatchResume(Base):
             code, out, _ = self.cli(*args)
         self.assertEqual(code, 0)
         self.assertEqual(json.loads(out)["failed"], 0)
-        self.assertEqual(spy.call_count, 1)  # only the failed document is rendered again
+        self.assertEqual(
+            spy.call_count, 1
+        )  # only the failed document is rendered again
         after = {p.name: p.stat().st_mtime_ns for p in (self.base / "d").glob("*.pdf")}
         self.assertEqual(len(after), 2)
         for name, stamp in pdfs.items():
