@@ -6,52 +6,45 @@ import {
   ClipboardList,
   FileCheck,
   NotebookPen,
-  Check,
   LibraryBig,
+  FolderClock,
+  Mail,
+  MapPin,
 } from "lucide-react";
 import { pages, classes } from "./data";
 export function Intro({ index }: { index: number }) {
   return (
-    <section className="tint">
-      <div className="wrap">
-        <span className="label">Ananthu Study</span>
-        <h1>{pages[index][1]}</h1>
-        <p>{pages[index][2]}</p>
-      </div>
-    </section>
+    <div className="wrap intro">
+      <span className="label">
+        {index < 3 ? "Kerala State Syllabus" : "Ananthu Study"}
+      </span>
+      <h1>{pages[index][1]}</h1>
+      <p>{pages[index][2]}</p>
+    </div>
   );
 }
 export function Classes({ library = false }) {
   return (
-    <section className="wrap">
-      <h2>
-        {library ? "Upcoming collections" : "Find Resources for Your Class"}
-      </h2>
-      <div className="grid md:grid-cols-3 gap-5">
+    <section className="wrap blockspace">
+      <h2>{library ? "Collections by class" : "Choose your class"}</h2>
+      <div className="cards grades">
         {classes.map(([name, description, exam], i) => {
           const Icon = [BookOpen, LibraryBig, GraduationCap][i];
           const id = "class-" + (10 + i);
           const content = (
             <>
-              <div className="flex items-center gap-4">
-                <Icon className="tile" />
-                <div>
-                  <span className="label">Class {10 + i}</span>
-                  <h3>{name}</h3>
-                </div>
+              <div className="flex items-center gap-3">
+                <Icon size={21} />
+                <b>Class {10 + i}</b>
                 {!library && <ArrowUpRight className="ml-auto" />}
               </div>
-              <p>
-                {library
-                  ? exam + " papers will be listed by subject and year."
-                  : description + " resources."}
-              </p>
+              <h3>{name}</h3>
+              <p>{library ? exam + " papers" : description}</p>
             </>
           );
           return library ? (
             <article key={id} className="card" id={id} tabIndex={-1}>
               {content}
-              <b className="status">Coming soon</b>
             </article>
           ) : (
             <a key={id} className="card" href={"/question-papers#" + id}>
@@ -65,36 +58,34 @@ export function Classes({ library = false }) {
 }
 const resources = [
   [
-    "Previous-Year Question Papers",
-    "Get familiar with the exam format and practise pacing yourself.",
+    "Previous-year papers",
+    "Practise with past exam questions and plan your time.",
   ],
+  ["Model exam papers", "Try a full paper under timed conditions."],
   [
-    "Model Examination Papers",
-    "Try a full practice paper under timed conditions.",
-  ],
-  [
-    "Answer Keys and Solutions",
+    "Answer keys and solutions",
     "Check your reasoning and revisit difficult steps.",
   ],
-  [
-    "Study Notes and Learning Resources",
-    "Review key concepts before your next practice session.",
-  ],
+  ["Study notes", "Review key concepts by chapter before your exam."],
 ];
-export function Resources() {
+export function Resources({ home = false }: { home?: boolean }) {
   return (
-    <section className="tint">
-      <div className="wrap">
-        <span className="label">Library in preparation</span>
-        <h2>Everything for Smarter Preparation</h2>
-        <div className="grid md:grid-cols-2 gap-4">
+    <section className={home ? "tint" : ""}>
+      <div className="wrap blockspace">
+        <div className="row">
+          <h2>{home ? "Study resources" : "Resource types"}</h2>
+          <span className="status">In preparation</span>
+        </div>
+        <div className="cards">
           {resources.map(([name, detail], i) => {
             const Icon = [Files, ClipboardList, FileCheck, NotebookPen][i];
             return (
-              <article key={name} className="card">
-                <Icon className="mb-4 text-indigo-600" />
-                <h3>{name}</h3>
-                <p>{detail}</p>
+              <article key={name} className="card item">
+                <Icon />
+                <div>
+                  <h3>{name}</h3>
+                  <p>{detail}</p>
+                </div>
               </article>
             );
           })}
@@ -103,39 +94,50 @@ export function Resources() {
     </section>
   );
 }
-export function Why() {
+export function Steps() {
   return (
-    <section className="wrap">
-      <h2>Why Ananthu Study?</h2>
-      <ul className="grid sm:grid-cols-2 md:grid-cols-3 gap-6">
+    <section className="wrap blockspace">
+      <h2>How the library will work</h2>
+      <ol className="cards grades">
         {[
-          "Designed around students",
-          "Distraction-free reading",
-          "Easy to use on a phone",
-          "Materials grouped by class",
-          "Quick subject discovery",
-          "Kerala syllabus focus",
-        ].map((item) => (
-          <li key={item} className="flex gap-3 font-bold">
-            <Check className="text-indigo-600" />
-            {item}
+          "Choose your class",
+          "Find your subject",
+          "Open a paper or study note",
+        ].map((step, i) => (
+          <li key={step}>
+            <strong>0{i + 1}</strong> {step}
           </li>
         ))}
-      </ul>
+      </ol>
     </section>
   );
 }
-export function Soon() {
+export function Note({ kind }: { kind: "about" | "contact" | "papers" }) {
+  const [Icon, title, body] = (
+    {
+      about: [
+        MapPin,
+        "Starting with Kerala",
+        "We’re organising exam materials for SSLC, Plus One and Plus Two so students can move from a past paper to the notes they need on a phone or laptop. Over time, we hope to include more Indian boards.",
+      ],
+      contact: [
+        Mail,
+        "Contact details coming soon",
+        "Once our address is verified, we’ll publish it here for resource requests, corrections and feedback. We can’t receive messages through this website yet.",
+      ],
+      papers: [
+        FolderClock,
+        "Past papers coming soon",
+        "We’re preparing the first collection. No papers are available to view or download yet.",
+      ],
+    } as const
+  )[kind];
   return (
-    <section className="wrap">
-      <div className="banner">
-        <Files size={36} />
-        <h2>Question papers coming soon</h2>
-        <p>
-          We’re building the library one subject at a time. Past papers will
-          arrive first, followed by answer keys and revision notes. No files are
-          available yet.
-        </p>
+    <section className="wrap note item">
+      <Icon />
+      <div>
+        <h2>{title}</h2>
+        <p>{body}</p>
       </div>
     </section>
   );

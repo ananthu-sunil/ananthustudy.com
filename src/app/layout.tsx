@@ -3,11 +3,11 @@ import "@fontsource-variable/manrope/index.css";
 import "./globals.css";
 import Nav from "../nav";
 import { pages, classes } from "../data";
-import { BookOpen } from "lucide-react";
+export const metadata = { applicationName: "Ananthu Study" };
 function Brand() {
   return (
     <Link href="/" className="brand">
-      <BookOpen size={39} />
+      <span className="mark" aria-hidden="true" />
       <span>
         Ananthu <strong>Study</strong>
       </span>
@@ -18,7 +18,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <a className="sr-only focus:not-sr-only" href="#main">
+        <a className="skip" href="#main">
           Skip to content
         </a>
         <header>
@@ -27,9 +27,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <Nav />
           </div>
         </header>
-        <main id="main">{children}</main>
+        <main id="main" tabIndex={-1}>
+          {children}
+        </main>
         <footer>
-          <div className="wrap grid gap-8 md:grid-cols-[2fr_1fr_1fr]">
+          <div className="wrap footgrid">
             <div>
               <Brand />
               <p>Learn Smarter. Prepare Better. Achieve More.</p>

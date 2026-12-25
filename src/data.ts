@@ -7,12 +7,12 @@ export const pages = [
   [
     "/question-papers",
     "Question Papers",
-    "Choose your class to see which Kerala exam papers are coming first.",
+    "Past papers will be organised by class, subject and exam year.",
   ],
   [
     "/resources",
     "Study Resources",
-    "Explore the materials we’re preparing for practice and revision.",
+    "Four types of materials are in preparation for Kerala Classes 10–12.",
   ],
   [
     "/about",
@@ -22,7 +22,7 @@ export const pages = [
   [
     "/contact",
     "Contact",
-    "Find out how to get in touch with Ananthu Study as the library grows.",
+    "We’re preparing a contact channel for students, parents and teachers.",
   ],
 ] as const;
 export const classes = [

@@ -1,97 +1,73 @@
-// Isometric textbooks with a mortarboard and a dotted flight path.
+// A geometry worksheet tucked into an indigo pocket folder.
 export default function Illustration() {
   return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 520 460"
-      className="w-full max-w-[520px] mx-auto"
-    >
+    <svg aria-hidden="true" viewBox="0 0 480 370" className="art">
       <defs>
-        <linearGradient id="cap">
-          <stop stopColor="#4d5adb" />
-          <stop offset="1" stopColor="#15195a" />
-        </linearGradient>
-        <linearGradient id="paper">
-          <stop stopColor="#fff" />
-          <stop offset="1" stopColor="#becaf5" />
-        </linearGradient>
-        <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
-          <circle cx="4" cy="4" r="1.6" fill="#b6c6ff" />
+        <pattern id="grid" width="14" height="14" patternUnits="userSpaceOnUse">
+          <path d="M0 14V0H14" stroke="#c0cafb" fill="none" />
         </pattern>
+        <linearGradient id="cover" x2=".75" y2="1">
+          <stop stopColor="#646bfa" />
+          <stop offset="1" stopColor="#3332ba" />
+        </linearGradient>
       </defs>
-      <circle cx="260" cy="234" r="197" fill="#e2eaff" />
-      <path fill="url(#dots)" d="M30 90h128v108H30zM390 272h110v100H390z" />
-      <ellipse
-        cx="260"
-        cy="392"
-        rx="158"
-        ry="20"
-        fill="#233fa5"
-        opacity=".19"
-        style={{ filter: "blur(13px)" }}
-      />
-      {["#354aec", "#10a9ac", "#647afa"].map((color, i) => (
-        <g key={color} transform={`translate(${[0, 15, -4][i]} ${-55 * i})`}>
-          <path
-            fill={color}
-            d="M78 307l186-70 170 63v44l-192 75-164-66q-22-24 0-46"
-          />
-          <path
-            fill="url(#paper)"
-            d="M242 378l187-73q-8 17 0 35l-187 73q-14-18 0-35"
-          />
-          <path
-            fill="#11195f"
-            opacity=".28"
-            d="M78 307l164 65q-20 22 0 47L78 353q-22-24 0-46"
-          />
-          <path fill={color} d="M78 307l186-70 170 63-192 72z" />
-          <path
-            stroke="white"
-            opacity=".75"
-            strokeWidth="4"
-            fill="none"
-            d="M102 319q-13 18 0 41m10-37q-13 18 0 41m96-4q-13 18 0 41"
-          />
-          <path stroke="#a2b1eb" d="M245 389l175-68m-169 76 173-67" />
-        </g>
-      ))}
-      <path fill="#ffad36" d="M337 243l32-13v65l-16-6-16 18z" />
-      <path fill="url(#cap)" d="M156 108v74q95 72 193 0v-74z" />
-      <path fill="#121857" d="M85 105l167-66 172 66v10l-172 67-167-67z" />
-      <path fill="url(#cap)" d="M85 105l167-66 172 66-172 66z" />
-      <path
-        d="M251 104l-119 13v78"
-        fill="none"
-        stroke="#ffbd41"
-        strokeWidth="6"
-        strokeLinejoin="round"
-      />
-      <ellipse cx="251" cy="103" rx="13" ry="7" fill="#ffce54" />
-      <circle cx="132" cy="183" r="9" fill="#f9a020" />
-      <path fill="#ffbc31" d="M122 221q10-68 21 0z" />
-      <path
-        d="M376 213q85 6 84-39t-31-4 66-70"
-        fill="none"
-        stroke="#7586ee"
-        strokeDasharray="5 5"
-        strokeWidth="2"
-      />
-      <path fill="#4562ed" d="M430 74l82-24-25 71-16-33-41-14" />
-      <path fill="#afbfff" d="M471 88l41-38-54 33v24z" />
-      {[
-        [60, 145],
-        [410, 384],
-        [371, 38],
-        [40, 261],
-      ].map(([x, y], i) => (
-        <path
-          key={x}
-          transform={`translate(${x} ${y}) scale(${1 - i * 0.15})`}
-          fill={i % 2 ? "#4762ef" : "#ffac22"}
-          d="M0-22Q2-2 18 0Q2 2 0 22Q-2 2-18 0Q-2-2 0-22"
+      <g transform="rotate(-8 235 190)">
+        <rect x="75" y="98" width="332" height="226" rx="18" fill="#232388" />
+        <path fill="#232388" d="M75 116V87q0-16 16-16h94l35 38z" />
+        <rect
+          x="132"
+          y="46"
+          width="235"
+          height="240"
+          rx="11"
+          fill="#91ddcf"
+          transform="rotate(22 249 160)"
         />
-      ))}
+        <g transform="rotate(13 246 156)">
+          <rect
+            x="119"
+            y="23"
+            width="247"
+            height="249"
+            rx="10"
+            fill="#fff"
+            stroke="#c1c8e4"
+          />
+          <path stroke="#252672" strokeWidth="8" d="M141 49h108" />
+          <path stroke="#adb6da" strokeWidth="4" d="M141 65h65m110-15h28" />
+          <rect x="141" y="82" width="203" height="112" fill="#f3f6ff" />
+          <rect x="141" y="82" width="203" height="112" fill="url(#grid)" />
+          <path
+            d="M172 169l90-68 50 68z"
+            fill="#626af52b"
+            stroke="#383bce"
+            strokeWidth="3"
+          />
+          <path d="M262 101v68" stroke="#383bce" strokeDasharray="5 4" />
+          <path d="M250 169v-12h12" stroke="#383bce" fill="none" />
+          <path stroke="#adb6da" strokeWidth="5" d="M141 210h168m-168 15h91" />
+        </g>
+        <path
+          fill="url(#cover)"
+          d="M75 306 49 177q-3-15 14-15h122q12 0 20 11l16 20h163q14 0 17 15l6 96q2 20-17 20H93q-15 0-18-18"
+        />
+        <path fill="white" d="M102 285l20-40h10l20 40h-12l-13-28-13 28z" />
+        <path fill="#a5f1df" d="m119 283 8-14 8 14-8-3z" />
+        <path stroke="#b7c2ff" strokeWidth="4" d="M304 288h74m-48-11h48" />
+      </g>
+      <g transform="translate(413 103) rotate(24)">
+        <rect width="22" height="188" rx="6" fill="#ffbc55" />
+        <path fill="#e3892b" d="M14 20h8v164h-8z" />
+        <path fill="#ffdfb0" d="M0 184h22l-11 29z" />
+        <path fill="#191c53" d="M7 202h8l-4 11zM0 15h22v8H0z" />
+      </g>
+      <path
+        fill="none"
+        stroke="#5053d6"
+        strokeWidth="4"
+        strokeLinecap="round"
+        d="M52 95 30 81m46-6-8-24m-28 69-24-1"
+      />
     </svg>
   );
 }
