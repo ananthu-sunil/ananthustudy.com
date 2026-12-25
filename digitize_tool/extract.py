@@ -15,10 +15,35 @@ import numpy as np
 from content_tool.inspection import inspect
 from content_tool.metadata import T, parse
 
+from . import figures, tables
 from .config import ocr_languages, parse_languages
+from .mathexpr import canonical, parse_text, segments
+from .structure import group as group_lines
 
 ML = r"[\u0d00-\u0d7f]"
-RISK = r"\d|[=±×÷√π°μωφΩαβθ∫∑²³⁰-₉→−]|\b(?:kg|cm|Hz|rad|mol|m/s|mV|kPa|J|N)\b"
+RISK = r"\d|[=Â±Ã—Ã·âˆšÏ€Â°Î¼Ï‰Ï†Î©Î±Î²Î¸âˆ«âˆ‘Â²Â³â°-â‚‰â†’âˆ’]|\b(?:kg|cm|Hz|rad|mol|m/s|mV|kPa|J|N)\b"
+
+
+def script(text):
+    """Return ``ml``, ``en`` or ``neutral`` from letter counts alone.
+
+    A string with at most three letters of each script is neutral (numbers,
+    symbols, short math). Otherwise the script with more letters wins.
+    """
+    m = len(re.findall(ML, text))
+    e = len(re.findall("[a-zA-Z]", text))
+    if m > 3 and m > e:
+        return "ml"
+    if e > 3:
+        return "en"
+    return "neutral"
+
+
+def region_language(lines):
+    """Majority script of a column or page. Neutral lines carry no weight."""
+    m = sum(len(re.findall(ML, l["text"])) for l in lines)
+    e = sum(len(re.findall("[a-zA-Z]", l["text"])) for l in lines)
+    return "ml" if m > e * 0.55 and m > 0 else "en"
 
 
 def digest(p):
@@ -201,6 +226,7 @@ def read_page(page, lang, px):
         "rotation": rot,
         "deskew": angle,
         "columns": 2 if split else 1,
+        "split": split / w if split else 0,
         "confidence": round(
             sum(x["confidence"] for x in lines) / max(1, len(lines)), 3
         ),
@@ -263,10 +289,10 @@ def metadata(front, path, m4=None):
             "year": r"\b((?:19|20)\d{2})\b",
             "month": r"\b(" + "|".join(calendar.month_name[1:]) + r")\b",
             "maximum": r"maximum\s*[:.\-]?\s*(\d+)",
-            "duration": r"(?<!off )\btime\s*[:.\-]?\s*([\d.½ ]+\s*hours?)",
+            "duration": r"(?<!off )\btime\s*[:.\-]?\s*([\d.Â½ ]+\s*hours?)",
             "cool": r"cool[ -]*off time\s*[:.\-]?\s*(\d+\s*minutes?)",
-            "part": r"\bpart\s*[-–—:]*\s*([IVX]+)\b",
-            "code": r"\b((?:FY|SY|K)\s*[-–]\s*\d+)\b",
+            "part": r"\bpart\s*[-â€“â€”:]*\s*([IVX]+)\b",
+            "code": r"\b((?:FY|SY|K)\s*[-â€“]\s*\d+)\b",
             "exam_title": r"\b(model|second terminal|first terminal|improvement|say)\s+examination",
         }.items():
             m = re.search(pattern, s, re.IGNORECASE)
@@ -279,8 +305,8 @@ def metadata(front, path, m4=None):
                     conf,
                 )
         for value, regex in [
-            ("plus-one", r"first year|plus[ -]one|F\.Y\.|\bFY\s*[-–]\s*\d+"),
-            ("plus-two", r"second year|plus[ -]two|S\.Y\.|\bSY\s*[-–]\s*\d+"),
+            ("plus-one", r"first year|plus[ -]one|F\.Y\.|\bFY\s*[-â€“]\s*\d+"),
+            ("plus-two", r"second year|plus[ -]two|S\.Y\.|\bSY\s*[-â€“]\s*\d+"),
             ("sslc", "sslc"),
         ]:
             if m := re.search(regex, s, re.IGNORECASE):
@@ -309,7 +335,7 @@ def metadata(front, path, m4=None):
         ):
             add(k, m.get(k), src, k, 0.7)
     if "code" not in fields and (
-        m := re.search(r"\b((?:FY|SY|K)\s*[-–]\s*\d+)\b", front, re.IGNORECASE)
+        m := re.search(r"\b((?:FY|SY|K)\s*[-â€“]\s*\d+)\b", front, re.IGNORECASE)
     ):
         add("code", m[1], "footer", m[0], 0.7)
     return fields, proof, sorted(set(conflicts))
@@ -342,7 +368,7 @@ def section_rule(text):
     if not match:
         return None, True
     t, a, b, p = map(int, match.groups())
-    equation = re.search(r"(\d+)\s*[x×]\s*(\d+)\s*=\s*(\d+)", text[match.end() :])
+    equation = re.search(r"(\d+)\s*[xÃ—]\s*(\d+)\s*=\s*(\d+)", text[match.end() :])
     mismatch = bool(equation and tuple(map(int, equation.groups())) != (t, p, t * p))
     return {"first": a, "last": b, "points": p, "take": t}, mismatch
 
@@ -350,24 +376,122 @@ def section_rule(text):
 def classify(text):
     if re.search(r"join now|downloaded from|https?://|hsslive", text, re.IGNORECASE):
         return "mark"
-    if re.search(r"answer (any|all)|ഉത്തരമെഴുതുക", text, re.IGNORECASE):
+    if re.search(
+        r"answer (any|all)|à´‰à´¤àµà´¤à´°à´®àµ†à´´àµà´¤àµà´•", text, re.IGNORECASE
+    ):
         return "section"
     if re.match(r"^\d{1,3}[.)]\s*\D", text):
         return "question"
     if re.match(r"^\(?[a-hivx]+[.)]", text, re.IGNORECASE):
         return "part"
     if re.search(
-        r"[=±×÷√π°μωφΩαβθ∫∑²³⁰-₉→−]|\d\.\d|\d\s*(?:kg|cm|ms|rad|Hz|m/s)", text
+        r"[=Â±Ã—Ã·âˆšÏ€Â°Î¼Ï‰Ï†Î©Î±Î²Î¸âˆ«âˆ‘Â²Â³â°-â‚‰â†’âˆ’]|\d\.\d|\d\s*(?:kg|cm|ms|rad|Hz|m/s)",
+        text,
     ):
         return "equation"
     return "line"
+
+
+def is_formula(text):
+    return classify(text) == "equation" or bool(
+        re.search(r"[=×±⁰-₉√°]|[0-9]\.[0-9]", text)
+    )
+
+
+def canonical_set(text):
+    """Canonical forms of the math in ``text``; empty when none parses."""
+    try:
+        found = segments(text) or [parse_text(text)]
+    except ValueError:
+        return set()
+    return {canonical(t) for t in found}
+
+
+def merge_shared(doc, shared, w):
+    """Attach shared math candidates to their English question.
+
+    A candidate is dropped (and its crop removed) when every canonical segment
+    already appears in an English block of the same question.
+    """
+    for cand in shared:
+        have = set()
+        last = None
+        for i, b in enumerate(doc["blocks"]):
+            if (
+                b["lang"] == "en"
+                and (b.get("question") or b.get("number")) == cand["question"]
+            ):
+                last = i
+                for key in ("candidate", "text"):
+                    have |= canonical_set(b.get(key) or "")
+                for part in (
+                    x
+                    for f in ("parts", "options", "alternatives")
+                    for x in b.get(f, [])
+                ):
+                    have |= canonical_set(part.get("candidate") or part.get("text", ""))
+        mine = canonical_set(cand["candidate"])
+        if mine and mine <= have:
+            (w / cand["crop"]).unlink(missing_ok=True)
+        elif last is None:
+            doc["blocks"].append(cand)
+        else:
+            doc["blocks"].insert(last + 1, cand)
+
+
+def hit(a, b):
+    """True when two normalized boxes overlap with positive area."""
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def finalize(node, lines, images, w, doc, number):
+    """Set question numbers and unresolved state on a grouped node and its children."""
+    if node["kind"] == "question":
+        number = node["number"]
+    node["question"] = None if node["kind"] == "section" else number
+    if node["kind"] != "section":
+        # A line can be recorded twice (node start, then score split).
+        used = sorted({e["line"] for e in node["evidence"] if "crop" in e})
+        own = [lines[i] for i in used]
+        formula = any(x.get("formula") for x in own)
+        low = node["lang"] == "ml" and node.get("confidence", 1) < 0.45
+        if formula or low:
+            hot = [x for x in own if x.get("formula") or x.get("low")]
+            page = node["page"] if node["page"] in images else hot[0]["page"]
+            boxes = [x["bbox"] for x in own if x["page"] == page]
+            box = [
+                min(b[0] for b in boxes),
+                min(b[1] for b in boxes),
+                max(b[2] for b in boxes),
+                max(b[3] for b in boxes),
+            ]
+            if any(x["page"] != page for x in own):
+                doc["flags"].append(
+                    f"Check unresolved question {number}: text continues on another page"
+                )
+            name = crop(images[page], box, w, f"u{page}-{own[0]['seq']}")
+            node.update(
+                candidate=" ".join(x["text"] for x in own),
+                printed_number=node["kind"] == "question",
+                unresolved=True,
+                text="",
+                asset=name,
+                crop=name,
+                bbox=box,
+                page=page,
+                width=(box[2] - box[0]) * 450,
+                reason="unresolved equation" if formula else "uncertain Malayalam",
+            )
+    for field in ("parts", "options", "alternatives"):
+        for child in node.get(field, []):
+            finalize(child, lines, images, w, doc, number)
 
 
 def extract(path, w, langs=("en",), px=2400, mb=24, pages=120, m4=None):
     langs = parse_languages(",".join(langs))
     lang = ocr_languages(langs)
     if not 800 <= px <= 4000:
-        raise ValueError("Use 800–4000 pixels")
+        raise ValueError("Use 800â€“4000 pixels")
     info = inspect(path, mb, pages)
     if info["quality"] == "invalid":
         raise ValueError("M4 quarantine: " + info["reason"])
@@ -386,11 +510,20 @@ def extract(path, w, langs=("en",), px=2400, mb=24, pages=120, m4=None):
     }
     current = {}
     marks = []
+    shared = []
+    anchors = []
+    regions = {}
+    kept = []
+    images = {}
+    if digest(path) != info["checksum"]:
+        raise ValueError("Source changed")
     with fitz.open(path) as pdf:
         for n, p in enumerate(pdf, 1):
             im, page = read_page(p, lang, px)
             doc["pages"].append(page)
             lines = page["lines"]
+            page_marks = []
+            page_text = []
             if not lines:
                 doc["flags"].append(f"No readable text page {n}")
             if n == 1:
@@ -401,12 +534,8 @@ def extract(path, w, langs=("en",), px=2400, mb=24, pages=120, m4=None):
                 doc["rights"]["attribution"] = doc["meta"].get("attribution", "")
             for col in range(page["columns"]):
                 body = [l for l in lines if l["column"] == col]
-                language = (
-                    "ml"
-                    if sum(len(re.findall(ML, l["text"])) for l in body)
-                    > sum(len(re.findall("[a-zA-Z]", l["text"])) for l in body) * 0.55
-                    else "en"
-                )
+                region = region_language(body)
+                regions[n, col] = region
                 for i, l in enumerate(body):
                     text = re.sub(r"^[|;: ]+(?=\d+[.)])", "", l["text"])
                     kind = classify(text)
@@ -414,14 +543,19 @@ def extract(path, w, langs=("en",), px=2400, mb=24, pages=120, m4=None):
                     if kind == "mark":
                         if text not in marks:
                             marks.append(text)
+                        page_marks.append(box)
                         continue
-                    if box[1] > 0.93 and re.search(r"P\.T\.O|^\d+$|^\w+[-–]\d+", text):
+                    if box[1] > 0.93 and re.search(
+                        r"P\.T\.O|^\d+$|^\w+[-â€“]\d+", text
+                    ):
                         continue
                     if n == 1 and kind in ("question", "section"):
                         page["body"] = True
                     if n == 1 and not page.get("body"):
                         if re.search(
-                            r"instructions to|നിർദ്ദേശങ്ങൾ", text, re.IGNORECASE
+                            r"instructions to|à´¨à´¿àµ¼à´¦àµà´¦àµ‡à´¶à´™àµà´™àµ¾",
+                            text,
+                            re.IGNORECASE,
                         ):
                             page["instructions"] = True
                         if page.get("instructions"):
@@ -429,13 +563,55 @@ def extract(path, w, langs=("en",), px=2400, mb=24, pages=120, m4=None):
                                 "ml" if re.search(ML, text) else "en", []
                             ).append(text)
                         continue
+                    page_text.append(box)
+                    own = script(text)
+                    language = region if own == "neutral" else own
+                    if language not in langs:
+                        # Excluded text still tracks the region's question number.
+                        if kind == "question":
+                            current[language] = int(re.match(r"^(\d+)", text)[1])
+                            anchors.append((n, col, box[1], current[language]))
+                        elif kind == "section":
+                            current.pop(language, None)
+                        elif (
+                            own == "neutral"
+                            and current.get(language)
+                            and (kind == "equation" or is_formula(text))
+                        ):
+                            name = crop(im, box, w, f"s{n}-{col}-{i}")
+                            shared.append(
+                                dict(
+                                    l,
+                                    kind="equation",
+                                    lang="en",
+                                    page=n,
+                                    question=current[language],
+                                    shared=True,
+                                    crop=name,
+                                    asset=name,
+                                    width=(box[2] - box[0]) * 450,
+                                    candidate=text,
+                                    unresolved=True,
+                                    text="",
+                                    reason="shared math candidate",
+                                )
+                            )
+                        continue
                     if language not in doc["languages"]:
                         doc["languages"].append(language)
-                    item = dict(kind=kind, lang=language, page=n, **l)
+                    item = dict(
+                        l,
+                        text=text,
+                        kind="section" if kind == "section" else "line",
+                        cls=kind,
+                        lang=language,
+                        page=n,
+                    )
+                    stripped = text
                     if kind == "question":
                         match = re.match(r"^(\d+)[.)]\s*", text)
-                        current[language] = item["number"] = int(match[1])
-                        item["text"] = text[match.end() :]
+                        current[language] = int(match[1])
+                        stripped = text[match.end() :]
                     if kind == "section":
                         current.pop(language, None)
                         if language == "en":
@@ -452,77 +628,51 @@ def extract(path, w, langs=("en",), px=2400, mb=24, pages=120, m4=None):
                         kind == "equation"
                         or (
                             kind in ("question", "part")
-                            and classify(item["text"].lstrip("(abcd) .")) == "equation"
+                            and classify(stripped.lstrip("(abcd) .")) == "equation"
                         )
-                        or bool(re.search(r"[=×±⁰-₉√°]|[0-9]\.[0-9]", item["text"]))
+                        or bool(re.search(r"[=Ã—Â±â°-â‚‰âˆšÂ°]|[0-9]\.[0-9]", stripped))
                         and kind != "section"
                     )
-                    if formula or (language == "ml" and l["confidence"] < 0.45):
-                        item.update(
-                            candidate=text,
-                            printed_number=kind == "question",
-                            unresolved=True,
-                            text="",
-                            asset=item["crop"],
-                            width=(box[2] - box[0]) * 450,
-                            reason="unresolved equation"
-                            if formula
-                            else "uncertain Malayalam",
-                        )
-                    doc["blocks"].append(item)
-            # Retain bordered figures and tables for alignment with adjacent questions.
-            mask = cv2.threshold(im, 160, 255, cv2.THRESH_BINARY_INV)[1]
-            for contour in cv2.findContours(
-                mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
-            )[0]:
-                x, y, a, b = cv2.boundingRect(contour)
-                height, width = im.shape
-                if (
-                    n > 1
-                    and 0.13 * width < a < 0.94 * width
-                    and 0.055 * height < b < 0.55 * height
-                ):
-                    box = [x / width, y / height, (x + a) / width, (y + b) / height]
-                    found = page.setdefault("figures", [])
-                    prior = next(
-                        (
-                            r
-                            for r in reversed(doc["blocks"])
-                            if r["page"] == n
-                            and r["bbox"][1] < box[1]
-                            and r.get("question")
-                        ),
-                        None,
-                    )
-                    found.append(
+                    item["formula"] = formula
+                    item["low"] = language == "ml" and l["confidence"] < 0.45
+                    item["seq"] = len(kept)
+                    if formula or item["low"]:
+                        images[n] = im
+                    kept.append(item)
+            for m in page_marks:
+                if any(hit(m, b) for b in page_text):
+                    doc["flags"].append(
                         {
-                            "question": prior and prior["question"],
-                            "bbox": box,
-                            "asset": crop(im, box, w, f"figure-{n}-{len(found)}"),
+                            "priority": "P1",
+                            "reason": f"Source marking overlaps academic text on page {n}",
                         }
                     )
-                    doc["flags"].append(f"Assign figure or table on page {n}")
+                    break
+            tables.collect(
+                page, im, n, kept, lambda b, k, i=im: crop(i, b, w, k), doc["flags"]
+            )
+            # Unbordered figures: blank text, close, connected components.
+            figures.place(
+                im, n, page, kept, regions, anchors, langs, page_marks, doc, w, crop
+            )
     if len(doc["languages"]) > 1:
         # Language is distinct from M4 medium.
         doc["evidence"]["languages"] = [
             {"value": doc["languages"], "source": "body scripts", "review": True}
         ]
-    # Adjacent options and subparts retain each source crop and confidence.
-    blocks = []
-    for item in doc["blocks"]:
-        if (
-            item["kind"] == "part"
-            and blocks
-            and blocks[-1]["kind"] == "question"
-            and blocks[-1]["lang"] == item["lang"]
-            and blocks[-1].get("number") == item.get("question")
-        ):
-            blocks[-1].setdefault("parts", []).append(item)
-            blocks[-1]["expected_parts"] = len(blocks[-1]["parts"])
-        else:
-            blocks.append(item)
-    doc["blocks"] = blocks
-    doc["rights"]["marks"] = " · ".join(marks)
+    # Group each language's lines separately, then restore reading order.
+    ordered = []
+    for language in doc["languages"]:
+        seq = [x for x in kept if x["lang"] == language]
+        for node in group_lines(seq):
+            first = seq[node["evidence"][0]["line"]]["seq"]
+            ordered.append((first, node))
+            finalize(node, seq, images, w, doc, None)
+    doc["blocks"] = [node for _, node in sorted(ordered, key=lambda t: t[0])]
+    figures.attach(doc, langs)
+    doc["source_instructions"] = {k: list(v) for k, v in doc["instructions"].items()}
+    merge_shared(doc, shared, w)
+    doc["rights"]["marks"] = " Â· ".join(marks)
     if not doc["rights"]["marks"]:
         doc["flags"].append("Check source notices")
     if digest(path) != info["checksum"]:

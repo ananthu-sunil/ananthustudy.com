@@ -13,6 +13,7 @@ from defusedxml.ElementTree import fromstring
 from fontTools.ttLib import TTFont
 from playwright.sync_api import sync_playwright
 
+from .config import ENABLE_BILINGUAL_COVER
 from .mathexpr import parse_mathml
 
 HERE = Path(__file__).parent
@@ -80,10 +81,18 @@ def asset(work, key):
     return path
 
 
+def shown_score(score):
+    """Printed score text, bracketed once (extracted scores keep their brackets)."""
+    text = str(score).strip()
+    return text if text[:1] in "([" else "(" + text + ")"
+
+
 def block(q, w):
     text = escape(str(q.get("text", "")))
+    if q.get("label") and q.get("kind") in ("part", "option"):
+        text = escape("(" + str(q["label"]) + ") ") + text
     if q.get("score") is not None and not q.get("printed_number"):
-        text = '<span class="score">(' + escape(str(q["score"])) + ")</span>" + text
+        text = '<span class="score">' + escape(shown_score(q["score"])) + "</span>" + text
     html = '<div class="text">' + text + "</div>"
     if q.get("math"):
         html += mathml(q["math"])
@@ -105,8 +114,16 @@ def block(q, w):
             + "".join("<div>" + block(x, w) + "</div>" for x in q["options"])
             + "</div>"
         )
-    return html + "".join(
+    html += "".join(
+        '<div class="figure">' + block(x, w) + "</div>"
+        for x in [*q.get("figures", []), *q.get("tables", [])]
+    )
+    html += "".join(
         '<div class="part">' + block(x, w) + "</div>" for x in q.get("parts", [])
+    )
+    return html + "".join(
+        '<div class="or">OR</div><div class="alt">' + block(x, w) + "</div>"
+        for x in q.get("alternatives", [])
     )
 
 
@@ -124,11 +141,19 @@ def heading(m):
                 m.get("exam_title", ""),
                 "EXAMINATION,",
                 m.get("month", ""),
-                "â€“",
+                "\u2013",
                 str(m.get("year", "")),
             ],
         )
     ).upper()
+
+
+def question_languages(doc):
+    """Languages of the question body; documents without the key are English only."""
+    langs = doc.get("question_languages") or ["en"]
+    if any(x not in ("en", "ml") for x in langs):
+        raise ValueError("Invalid language")
+    return list(langs)
 
 
 def cover(doc):
@@ -142,13 +167,11 @@ def cover(doc):
         + escape(heading(m))
         + "</h1>"
     )
-    part = "Part â€“ " + field("part") if m.get("part") else "&nbsp;"
+    part = "Part \u2013 " + field("part") if m.get("part") else "&nbsp;"
     lines += f'<div class="row">{part}<span>Time : {field("duration")}</span></div><div class="row"><b>{field("subject").replace("-", " ").upper()}</b><span>Cool-off time : {field("cool")}</span></div><div class="row">Maximum : {field("maximum")} Scores</div>'
     lines += "<section>"
-    for lang in doc["languages"]:
-        if lang not in ("en", "ml"):
-            raise ValueError("Invalid language")
-        values = doc["instructions"].get(lang, [])
+    for lang in ("en", "ml") if ENABLE_BILINGUAL_COVER else question_languages(doc):
+        values = MASTER[lang]
         if values:
             lines += (
                 '<div class="'
@@ -170,10 +193,10 @@ def render(doc, w, out):
     attribution = rights.get("attribution", "")
     if not rights.get("omit_marks"):
         attribution += "  " + (
-            rights.get("marks") or "Private draft Â· Source markings require review"
+            rights.get("marks") or "Private draft \u00b7 Source markings require review"
         )
     if doc.get("branding"):
-        attribution += "  Â·  AnanthuStudy"
+        attribution += "  \u00b7  AnanthuStudy"
     notice = ""
     if rights.get("mark_asset") and not rights.get("omit_marks"):
         notice = (
@@ -186,10 +209,8 @@ def render(doc, w, out):
     fragments = []
     if len(attribution) > 130:
         fragments.append([True, '<div class="text">' + escape(attribution) + "</div>"])
-        attribution = "Private draft Â· Source notices follow the instructions"
-    for lang in doc["languages"]:
-        if lang not in ("en", "ml"):
-            raise ValueError("Invalid language")
+        attribution = "Private draft \u00b7 Source notices follow the instructions"
+    for lang in question_languages(doc):
         items = [x for x in doc["blocks"] if x["lang"] == lang]
         for i, q in enumerate(items):
             cls = "heading" if q["kind"] == "section" else "q"
@@ -239,14 +260,7 @@ def render(doc, w, out):
     const p=first.cloneNode(true);p.querySelector('main').replaceChildren();document.body.append(p);return p.querySelector('main')
    }
    const front=first.querySelector('main')
-   if(front.scrollHeight>front.clientHeight+1){
-      const instructions=front.querySelector('section')
-      const tail=instructions.lastElementChild
-      if(tail){
-       const more=next(),panel=document.createElement('section')
-       more.append(panel);panel.append(tail)
-      }
-   }
+   const coverOverflow=front.scrollHeight>front.clientHeight+1
    let box
    for(const [start,html] of items){
     if(start)box=next()
@@ -267,10 +281,12 @@ def render(doc, w, out):
     if(i%2==0&&i+1<pages.length)foot.lastChild.textContent='P.T.O.'
     if(box.scrollHeight>box.clientHeight+1||box.scrollWidth>box.clientWidth+1||p.querySelector('header').getBoundingClientRect().bottom>box.getBoundingClientRect().top)errors.push(i+1)
    })
-   return [document.body.innerText,errors,pages.length]
+   return [document.body.innerText,errors,pages.length,coverOverflow]
   }""",
             fragments,
         )
+        if result[3]:
+            raise ValueError("Cover instructions overflow page 1")
         missing = sorted(
             {
                 c

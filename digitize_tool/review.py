@@ -355,6 +355,60 @@ def fingerprint(doc, w):
     ).hexdigest()
 
 
+def _minutes(text):
+    m = re.search(
+        r"(\d+(?:\.\d+)?)\s*(hours?|hrs?|minutes?|mins?)\b", text, re.IGNORECASE
+    )
+    if not m:
+        return None
+    return float(m[1]) * (60 if m[2].lower().startswith("h") else 1)
+
+
+def instruction_conflicts(d):
+    """Differences between the printed source instructions and the template or cover."""
+    source = " ".join(d.get("source_instructions", {}).get("en", []))
+    if not source:
+        return []
+    found = []
+    template = " ".join(MASTER["en"])
+    cool = re.compile(r"cool[- ]?off\s*time[^0-9.]{0,40}(\d+)\s*min", re.IGNORECASE)
+    a, b = cool.search(source), cool.search(template)
+    if a and b and a[1] != b[1]:
+        found.append(
+            f"Source cool-off time is {a[1]} minutes; template says {b[1]} minutes"
+        )
+    writing = re.sub(r"cool[- ]?off[^.]*\.?", " ", source, flags=re.IGNORECASE)
+    m = re.search(
+        r"(?:writing|duration|time)[^0-9.]{0,30}(\d.{0,12})", writing, re.IGNORECASE
+    )
+    stated, cover = (
+        _minutes(m[1]) if m else None,
+        _minutes(str(d["meta"].get("duration", ""))),
+    )
+    if stated and cover and stated != cover:
+        found.append(
+            f"Source duration is {m[1].strip()}; cover duration is {d['meta'].get('duration')}"
+        )
+    for sentence in re.split(r"(?<=[.;])\s+", source):
+        if not re.search(r"calculator", sentence, re.IGNORECASE):
+            continue
+        allowed_nonprog = re.search(r"non[- ]?programmable", sentence, re.IGNORECASE)
+        if (
+            re.search(r"not allowed|prohibited|banned", sentence, re.IGNORECASE)
+            and not allowed_nonprog
+        ) or re.search(
+            r"(?<!non-)(?<!non )programmable calculators? (?:are )?allowed",
+            sentence,
+            re.IGNORECASE,
+        ):
+            found.append(
+                "Source calculator rule differs from the template, which allows "
+                "non-programmable calculators only"
+            )
+            break
+    return found
+
+
 def verify(w, pdf, langs=None):
     d = load(w, "document")
     if langs is not None:
@@ -400,8 +454,13 @@ def verify(w, pdf, langs=None):
         if not d["meta"].get(k):
             errors.append("missing " + k)
     errors.extend(d.get("conflicts", []))
-    for reason in d.get("flags", []):
-        issue("P0", reason, {}, -1, "")
+    for flag in d.get("flags", []):
+        if isinstance(flag, dict):
+            issue(flag.get("priority", "P0"), flag.get("reason", ""), {}, -1, "")
+        else:
+            issue("P0", flag, {}, -1, "")
+    for reason in instruction_conflicts(d):
+        issue("P1", reason, {}, -1, d["meta"])
     expected = []
     valid = []
     for k, sec in enumerate(d["sections"]):
