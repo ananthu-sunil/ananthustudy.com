@@ -1,4 +1,4 @@
-import base64
+﻿import base64
 import hashlib
 import json
 import os
@@ -12,6 +12,8 @@ import fitz
 from defusedxml.ElementTree import fromstring
 from fontTools.ttLib import TTFont
 from playwright.sync_api import sync_playwright
+
+from .mathexpr import parse_mathml
 
 HERE = Path(__file__).parent
 MASTER = json.loads((HERE / "master.json").read_text("utf8"))
@@ -52,34 +54,8 @@ def fonts(directory):
 
 
 def mathml(expr):
-    root = fromstring(expr)
-    if root.tag != "math" or any(
-        el.tag
-        not in [
-            "math",
-            "mi",
-            "mn",
-            "mo",
-            "mtext",
-            "mrow",
-            "mfrac",
-            "msup",
-            "msub",
-            "msubsup",
-            "msqrt",
-            "mroot",
-            "mover",
-            "munder",
-            "munderover",
-            "mtable",
-            "mtr",
-            "mtd",
-        ]
-        or el.attrib
-        for el in root.iter()
-    ):
-        raise ValueError("Use plain MathML without attributes")
-    return tostring(root, encoding="unicode")
+    parse_mathml(expr)
+    return tostring(fromstring(expr), encoding="unicode")
 
 
 def asset(work, key):
@@ -148,7 +124,7 @@ def heading(m):
                 m.get("exam_title", ""),
                 "EXAMINATION,",
                 m.get("month", ""),
-                "–",
+                "â€“",
                 str(m.get("year", "")),
             ],
         )
@@ -166,7 +142,7 @@ def cover(doc):
         + escape(heading(m))
         + "</h1>"
     )
-    part = "Part – " + field("part") if m.get("part") else "&nbsp;"
+    part = "Part â€“ " + field("part") if m.get("part") else "&nbsp;"
     lines += f'<div class="row">{part}<span>Time : {field("duration")}</span></div><div class="row"><b>{field("subject").replace("-", " ").upper()}</b><span>Cool-off time : {field("cool")}</span></div><div class="row">Maximum : {field("maximum")} Scores</div>'
     lines += "<section>"
     for lang in doc["languages"]:
@@ -194,10 +170,10 @@ def render(doc, w, out):
     attribution = rights.get("attribution", "")
     if not rights.get("omit_marks"):
         attribution += "  " + (
-            rights.get("marks") or "Private draft · Source markings require review"
+            rights.get("marks") or "Private draft Â· Source markings require review"
         )
     if doc.get("branding"):
-        attribution += "  ·  AnanthuStudy"
+        attribution += "  Â·  AnanthuStudy"
     notice = ""
     if rights.get("mark_asset") and not rights.get("omit_marks"):
         notice = (
@@ -210,7 +186,7 @@ def render(doc, w, out):
     fragments = []
     if len(attribution) > 130:
         fragments.append([True, '<div class="text">' + escape(attribution) + "</div>"])
-        attribution = "Private draft · Source notices follow the instructions"
+        attribution = "Private draft Â· Source notices follow the instructions"
     for lang in doc["languages"]:
         if lang not in ("en", "ml"):
             raise ValueError("Invalid language")

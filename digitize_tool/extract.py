@@ -15,6 +15,8 @@ import numpy as np
 from content_tool.inspection import inspect
 from content_tool.metadata import T, parse
 
+from .config import ocr_languages, parse_languages
+
 ML = r"[\u0d00-\u0d7f]"
 RISK = r"\d|[=±×÷√π°μωφΩαβθ∫∑²³⁰-₉→−]|\b(?:kg|cm|Hz|rad|mol|m/s|mV|kPa|J|N)\b"
 
@@ -361,9 +363,9 @@ def classify(text):
     return "line"
 
 
-def extract(path, w, lang="eng+mal", px=2400, mb=24, pages=120, m4=None):
-    if lang not in ("eng", "mal", "eng+mal", "mal+eng"):
-        raise ValueError("Unsupported OCR language")
+def extract(path, w, langs=("en",), px=2400, mb=24, pages=120, m4=None):
+    langs = parse_languages(",".join(langs))
+    lang = ocr_languages(langs)
     if not 800 <= px <= 4000:
         raise ValueError("Use 800–4000 pixels")
     info = inspect(path, mb, pages)
@@ -371,7 +373,8 @@ def extract(path, w, lang="eng+mal", px=2400, mb=24, pages=120, m4=None):
         raise ValueError("M4 quarantine: " + info["reason"])
     (w / "assets").mkdir(parents=True, exist_ok=True)
     doc = {
-        "schema": 1,
+        "schema": 2,
+        "question_languages": list(langs),
         "source": info | {"filename": path.name},
         "rights": {"status": "pending"},
         "languages": [],

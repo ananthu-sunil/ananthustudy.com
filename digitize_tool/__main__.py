@@ -11,6 +11,7 @@ from content_tool.inspection import inspect
 from content_tool.inventory import encode
 from content_tool.metadata import ROOT
 
+from .config import guard, resolve
 from .extract import digest, extract
 from .render import fonts, render
 from .review import fingerprint, load, verify, write
@@ -29,8 +30,10 @@ def safe_work(w):
     w.mkdir(parents=True, exist_ok=True)
 
 
-def produce(w, out):
+def produce(w, out, langs=None):
     doc = load(w, "document")
+    if langs is not None:
+        guard(doc, langs)
     stamp = fingerprint(doc, w)
     out.parent.mkdir(parents=True, exist_ok=True)
     if out.suffix.lower() != ".pdf":
@@ -47,21 +50,26 @@ def produce(w, out):
             raise ValueError("M4 rejected reconstructed PDF")
         os.replace(temp, out)
     write(w, "typography", result | {"input": stamp})
-    return verify(w, out)
+    return verify(w, out, langs)
 
 
 def process(a, w, path, out, action):
     if action == "inspect":
         return inspect(path, a.mb, a.pages)
+    langs = resolve(
+        getattr(a, "question_languages", None), getattr(a, "lang", None)
+    )
     safe_work(w)
     if action == "sample":
         if (w / "document.json").exists():
             raise ValueError("Choose fresh sample directory")
-        write(w, "document", sample())
+        write(w, "document", sample(langs))
     if action in ("extract", "batch"):
         key = digest(path)
         if (w / "document.json").exists():
-            if load(w, "document")["source"].get("checksum") != key:
+            existing = load(w, "document")
+            guard(existing, langs)
+            if existing["source"].get("checksum") != key:
                 raise ValueError("Use a new workspace per source version")
         else:
             row = None
@@ -76,17 +84,18 @@ def process(a, w, path, out, action):
                     ),
                     None,
                 )
-            doc = extract(path, w, a.lang, a.pixels, a.mb, a.pages, row)
+            doc = extract(path, w, langs, a.pixels, a.mb, a.pages, row)
             write(w, "extraction", doc)
             write(w, "document", doc)
-        if action == "batch" and out.exists() and verify(w, out)["rendered"]:
+        if action == "batch" and out.exists() and verify(w, out, langs)["rendered"]:
             return load(w, "academic")
     if action in ("render", "sample", "batch"):
-        return produce(w, out)
+        return produce(w, out, langs)
     if action == "correct":
         if not a.corrections:
             raise ValueError("Provide --corrections pointing to edited review copy")
         doc = load(w, "document")
+        guard(doc, langs)
         changes = json.loads(a.corrections.read_text("utf8"))
         seen = set()
         for r in changes:
@@ -120,7 +129,7 @@ def process(a, w, path, out, action):
             doc["blocks"][index].update(patch)
         write(w, "document", doc)
         return {"updated": len(seen)}
-    report = verify(w, out)
+    report = verify(w, out, langs)
     if action == "signoff":
         if not report["ready_for_review"] or not a.reviewer or not a.reviewer.strip():
             raise ValueError("Resolve blockers and provide --reviewer")
@@ -134,7 +143,7 @@ def process(a, w, path, out, action):
                 "time": datetime.now(UTC).isoformat(),
             },
         )
-        return verify(w, out)
+        return verify(w, out, langs)
     if action == "handoff":
         if not report["ready_for_ingestion"] or not a.inbox:
             raise ValueError(
@@ -237,7 +246,14 @@ def main():
     for k in ["input", "output", "inbox", "state", "corrections"]:
         parser.add_argument("--" + k, type=Path)
     parser.add_argument("--work", type=Path, default=Path.home() / ".digitization")
-    parser.add_argument("--lang", default="eng+mal")
+    parser.add_argument(
+        "--question-languages",
+        default=None,
+        help="Question languages: en (default) or en,ml",
+    )
+    parser.add_argument(
+        "--lang", default=None, help=argparse.SUPPRESS
+    )  # alias for the OCR string of the mode; must agree
     parser.add_argument("--reviewer")
     for name, default in [("pixels", 2400), ("mb", 24), ("pages", 120)]:
         parser.add_argument("--" + name, type=int, default=default)

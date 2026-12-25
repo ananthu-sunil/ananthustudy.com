@@ -3,9 +3,10 @@ from copy import deepcopy
 from .render import MASTER
 
 
-def sample():
-    return {
-        "schema": 1,
+def sample(langs=("en", "ml")):
+    doc = {
+        "schema": 2,
+        "question_languages": list(langs),
         "source": {"type": "synthetic"},
         "rights": {
             "permission": "Original sample",
@@ -24,7 +25,7 @@ def sample():
             "part": "III",
         },
         "instructions": {k: deepcopy(MASTER[k]) for k in ["en", "ml"]},
-        "languages": ["en", "ml"],
+        "languages": list(langs),
         "sections": [{"first": 1, "last": 2, "take": 2, "points": 2}],
         "blocks": [
             b
@@ -68,5 +69,7 @@ def sample():
                     "math": "<math><mi>y</mi><mo>=</mo><msqrt><mrow><mn>1</mn><mo>+</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></msqrt></math>",
                 },
             ]
+            if lang in langs
         ],
     }
+    return doc

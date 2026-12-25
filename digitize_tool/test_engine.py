@@ -21,7 +21,7 @@ from .extract import (
     unreliable,
 )
 from .render import asset, fonts, heading, mathml, render
-from .review import load, verify, write
+from .review import content_digest, load, verify, write
 from .sample import sample
 
 
@@ -62,6 +62,9 @@ class Engine(unittest.TestCase):
             )
             d.save(self.path)
 
+    def bilingual(self):
+        return Namespace(**{**vars(self.a), "question_languages": "en,ml", "lang": None})
+
     def test_geometry(self):
         im = np.full((1200, 800), 255, np.uint8)
         self.assertFalse(layout(im))
@@ -101,7 +104,7 @@ class Engine(unittest.TestCase):
             p.insert_image(p.rect, stream=cv2.imencode(".png", im)[1].tobytes())
             path = self.inbox / "mixed.pdf"
             d.save(path)
-        doc = extract(path, self.w, "eng", 1600)
+        doc = extract(path, self.w, ("en",), 1600)
         self.assertEqual(
             [p["adapter"] for p in doc["pages"]], ["native", "native", "ocr"]
         )
@@ -185,20 +188,22 @@ class Engine(unittest.TestCase):
 
     def test_signoff(self):
         for q in self.d["blocks"]:
-            q["status"] = "checked"
+            q["checked"] = content_digest(q, self.w)
         self.d["blocks"][-1]["unresolved"] = True
         write(self.w, "document", self.d)
         self.assertTrue(verify(self.w, self.pdf)["critical"])
         self.d["blocks"][-1]["unresolved"] = False
+        for q in self.d["blocks"]:
+            q["checked"] = content_digest(q, self.w)
         write(self.w, "document", self.d)
-        r = produce(self.w, self.pdf)
+        r = produce(self.w, self.pdf, ("en", "ml"))
         self.assertTrue(r["ready_for_review"])
         self.assertFalse(r["academically_verified"])
         self.assertTrue(
-            process(self.a, self.w, None, self.pdf, "signoff")["academically_verified"]
+            process(self.bilingual(), self.w, None, self.pdf, "signoff")["academically_verified"]
         )
         with self.assertRaises(ValueError):
-            process(self.a, self.w, None, self.pdf, "handoff")
+            process(self.bilingual(), self.w, None, self.pdf, "handoff")
         self.d["blocks"][1]["text"] = "changed"
         write(self.w, "document", self.d)
         self.assertFalse(verify(self.w, self.pdf)["academically_verified"])
@@ -235,8 +240,12 @@ class Engine(unittest.TestCase):
         issues[1]["corrected"] = {"text": "new"}
         write(self.w, "edits", issues)
         self.a.corrections = self.w / "edits.json"
-        process(self.a, self.w, None, self.pdf, "correct")
+        a = self.bilingual()
+        a.corrections = self.a.corrections
+        process(a, self.w, None, self.pdf, "correct")
         with self.assertRaises(ValueError):
+            process(a, self.w, None, self.pdf, "correct")
+        with self.assertRaisesRegex(ValueError, "requested"):
             process(self.a, self.w, None, self.pdf, "correct")
 
     def test_multiline_section(self):
