@@ -12,14 +12,20 @@ from digitize_tool.math_strategies import legal_text
 from digitize_tool.review import load, sanitize_findings, verify, write
 from digitize_tool.sample import sample
 
-ILLEGAL_CHARS = (
-    [chr(c) for c in range(0x20) if chr(c) not in "\t\n\r"]
-    + ["\ud800", "\udfff", "\ufffe", "\uffff"]
-)
+ILLEGAL_CHARS = [chr(c) for c in range(0x20) if chr(c) not in "\t\n\r"] + [
+    "\ud800",
+    "\udfff",
+    "\ufffe",
+    "\uffff",
+]
 illegal_char = st.sampled_from(ILLEGAL_CHARS)
 # Any string, with illegal characters likely present.
 mixed_text = st.text(
-    st.one_of(illegal_char, st.characters(codec="utf-8"), st.sampled_from("0123456789+-=()/ x")),
+    st.one_of(
+        illegal_char,
+        st.characters(codec="utf-8"),
+        st.sampled_from("0123456789+-=()/ x"),
+    ),
     max_size=20,
 )
 # Strings for the parse_text properties, built so some expression remains.
@@ -62,7 +68,8 @@ class IllegalCharacterProperties(unittest.TestCase):
         expected = "".join(c for c in s if c not in ILLEGAL_CHARS)
         self.assertEqual(mathexpr.sanitize(s), expected)
         self.assertEqual(
-            [c for _, c in mathexpr.xml_illegal(s)], [c for c in s if c in ILLEGAL_CHARS]
+            [c for _, c in mathexpr.xml_illegal(s)],
+            [c for c in s if c in ILLEGAL_CHARS],
         )
         self.assertEqual(mathexpr.xml_illegal(mathexpr.sanitize(s)), [])
 
@@ -76,7 +83,10 @@ class IllegalCharacterProperties(unittest.TestCase):
             return  # empty expression
         for v in leaf_values(t):
             self.assertEqual(mathexpr.xml_illegal(v), [])
-        self.assertEqual(mathexpr.canonical(mathexpr.parse_mathml(mathexpr.to_mathml(t))), mathexpr.canonical(t))
+        self.assertEqual(
+            mathexpr.canonical(mathexpr.parse_mathml(mathexpr.to_mathml(t))),
+            mathexpr.canonical(t),
+        )
 
 
 class IllegalCharacterExamples(unittest.TestCase):

@@ -10,8 +10,24 @@ from digitize_tool import mathexpr
 MINUS = "\u2212"
 
 _ATOMS = st.sampled_from(
-    ["a", "b", "x", "v", "\u03b8", "2", "3.5", "10", "0.25", "sin x", "cos \u03b8",
-     "(a + b)", "(x \u2212 1)", "m/s", "\u221a2", "x\u00b2"]
+    [
+        "a",
+        "b",
+        "x",
+        "v",
+        "\u03b8",
+        "2",
+        "3.5",
+        "10",
+        "0.25",
+        "sin x",
+        "cos \u03b8",
+        "(a + b)",
+        "(x \u2212 1)",
+        "m/s",
+        "\u221a2",
+        "x\u00b2",
+    ]
 )
 _OPS = st.sampled_from(["+", MINUS, "\u00d7", "=", "/", "<", "\u2264"])
 
@@ -28,7 +44,11 @@ def minus_expressions(draw):
         atom = draw(_ATOMS)
         parts.append(atom)
         if draw(st.booleans()):
-            parts.append("^" + (MINUS if draw(st.booleans()) else "") + draw(st.sampled_from(["1", "2", "n"])))
+            parts.append(
+                "^"
+                + (MINUS if draw(st.booleans()) else "")
+                + draw(st.sampled_from(["1", "2", "n"]))
+            )
     parts.append(f" {MINUS} ")
     parts.append(draw(_ATOMS))
     return "".join(parts)

@@ -63,7 +63,9 @@ class Engine(unittest.TestCase):
             d.save(self.path)
 
     def bilingual(self):
-        return Namespace(**{**vars(self.a), "question_languages": "en,ml", "lang": None})
+        return Namespace(
+            **{**vars(self.a), "question_languages": "en,ml", "lang": None}
+        )
 
     def test_geometry(self):
         im = np.full((1200, 800), 255, np.uint8)
@@ -200,7 +202,9 @@ class Engine(unittest.TestCase):
         self.assertTrue(r["ready_for_review"])
         self.assertFalse(r["academically_verified"])
         self.assertTrue(
-            process(self.bilingual(), self.w, None, self.pdf, "signoff")["academically_verified"]
+            process(self.bilingual(), self.w, None, self.pdf, "signoff")[
+                "academically_verified"
+            ]
         )
         with self.assertRaises(ValueError):
             process(self.bilingual(), self.w, None, self.pdf, "handoff")

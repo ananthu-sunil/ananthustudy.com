@@ -11,8 +11,24 @@ _IDS = st.one_of(
     st.text(alphabet="abcdefg\u03b1\u03b2", min_size=1, max_size=3),
 )
 _OPS = st.sampled_from(
-    ["+", mathexpr.MINUS, mathexpr.TIMES, "\u00f7", "/", "=", "\u2260", "<", ">",
-     "\u2264", "\u2265", "\u00b1", "\u2192", "(", ")", ","]
+    [
+        "+",
+        mathexpr.MINUS,
+        mathexpr.TIMES,
+        "\u00f7",
+        "/",
+        "=",
+        "\u2260",
+        "<",
+        ">",
+        "\u2264",
+        "\u2265",
+        "\u00b1",
+        "\u2192",
+        "(",
+        ")",
+        ",",
+    ]
 )
 # Free text includes quotes, backslashes, parentheses and spaces, which the
 # canonical form must escape.
@@ -52,7 +68,11 @@ def _row(kids):
 
 def _extend(children):
     fixed = [
-        st.builds(lambda k, c: node(k, "", c), st.just(kind), st.lists(children, min_size=n, max_size=n))
+        st.builds(
+            lambda k, c: node(k, "", c),
+            st.just(kind),
+            st.lists(children, min_size=n, max_size=n),
+        )
         for kind, n in ARITY.items()
         if n is not None and kind not in ("td",)
     ]

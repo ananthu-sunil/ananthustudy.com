@@ -20,7 +20,18 @@ class LanguageModeProperties(unittest.TestCase):
             st.binary(),
             st.lists(st.text(max_size=3), max_size=3),
             st.sampled_from(
-                ["EN", "ml", "ml,en", "en, ml", " en", "en,", "en,ml,", "en,en", "eng", ""]
+                [
+                    "EN",
+                    "ml",
+                    "ml,en",
+                    "en, ml",
+                    " en",
+                    "en,",
+                    "en,ml,",
+                    "en,en",
+                    "eng",
+                    "",
+                ]
             ),
         ).filter(lambda v: not (isinstance(v, str) and v in config.VALID_MODES))
     )

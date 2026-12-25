@@ -1,11 +1,13 @@
 import hashlib
 import json
 import re
+from collections import Counter
+from fractions import Fraction
 
 from content_tool.inspection import inspect
 from content_tool.inventory import atomic, encode
 
-from . import mathexpr
+from . import mathexpr, scores
 from .config import guard, migrate
 from .extract import ML, RISK, digest
 from .render import CSS, MASTER, asset
@@ -48,6 +50,96 @@ def nodes(block):
     equations at any depth.
     """
     return paths(block)
+
+
+PATCH_FIELDS = frozenset(
+    {
+        "text",
+        "math",
+        "asset",
+        "table",
+        "parts",
+        "options",
+        "score",
+        "number",
+        "kind",
+        "unresolved",
+        "printed_number",
+    }
+)
+
+
+def _stale():
+    return ValueError("Stale or invalid correction")
+
+
+def locate(block, path):
+    """Return the node at ``path`` (keys and list indexes) inside ``block``."""
+    node = block
+    for step in path if isinstance(path, list) else [None]:
+        key_ok = isinstance(node, dict) and isinstance(step, str) and step in node
+        pos_ok = (
+            isinstance(node, list)
+            and isinstance(step, int)
+            and not isinstance(step, bool)
+            and 0 <= step < len(node)
+        )
+        if not (key_ok or pos_ok):
+            raise _stale()
+        node = node[step]
+    if not isinstance(node, dict):
+        raise _stale()
+    return node
+
+
+def apply_corrections(doc, changes, w):
+    """Apply operator corrections to ``doc`` in place; return the item count.
+
+    Each entry names a node by ``index`` and ``path``. It is refused when the
+    source id, ``value`` or ``digest`` no longer matches the current node, so a
+    stale review copy never overwrites newer work. The patch is applied first.
+    ``"confirm": true`` then sets ``checked`` to the node's new content digest.
+    Patches cannot set ``checked`` or ``status``. A patched node loses any old
+    ``checked`` value, and any edit changes the digest of every ancestor too.
+    """
+    key = doc["source"].get("checksum", "synthetic")
+    seen = set()
+    count = 0
+    for r in changes:
+        patch = r.get("corrected")
+        confirm = r.get("confirm", False)
+        if confirm not in (True, False):
+            raise ValueError("confirm must be true or false")
+        if patch is None and not confirm:
+            continue
+        index = r.get("index")
+        path = r.get("path", [])
+        if (
+            not isinstance(index, int)
+            or isinstance(index, bool)
+            or not 0 <= index < len(doc["blocks"])
+            or r.get("id") != key
+        ):
+            raise ValueError("Stale or invalid correction")
+        node = locate(doc["blocks"][index], path)
+        current = content_digest(node, w)
+        if (
+            (index, tuple(path)) in seen
+            or not isinstance(r.get("digest"), str)
+            or r["digest"] != current
+            or node != r.get("value")
+        ):
+            raise ValueError("Stale or invalid correction")
+        seen.add((index, tuple(path)))
+        if patch is not None:
+            if not isinstance(patch, dict) or set(patch) - PATCH_FIELDS:
+                raise ValueError("Use a block correction object")
+            node.update(patch)
+            node.pop("checked", None)
+        if confirm:
+            node["checked"] = content_digest(node, w)
+        count += 1
+    return count
 
 
 def _file_digest(w, key):
@@ -152,6 +244,104 @@ def sanitize_findings(q):
     return found
 
 
+def section_equation_errors(d, active):
+    """Compare each printed section equation with its parsed section rule."""
+    errors = []
+    for lang in active:
+        heads = [
+            q
+            for q in d["blocks"]
+            if q.get("lang") == lang and q.get("kind") == "section"
+        ]
+        for k, sec in enumerate(d["sections"]):
+            printed = sec.get("printed")
+            if printed is None and k < len(heads):
+                printed = heads[k].get("score")
+            if printed is None:
+                continue
+            for e in scores.section_errors(sec, printed):
+                errors.append(f"section {k + 1} {lang}: {e}")
+    return errors
+
+
+def numbering_errors(lang, items, expected):
+    """Report missing, duplicate and out-of-section question numbers."""
+    nums = [q.get("number") for q in items if q.get("kind") == "question"]
+    if nums == expected:
+        return []
+    errors = [lang + " numbering"]
+    ints = [n for n in nums if isinstance(n, int) and not isinstance(n, bool)]
+    count = Counter(ints)
+    allowed = set(expected)
+    missing = [n for n in expected if n not in count]
+    dup = sorted(n for n, c in count.items() if c > 1)
+    outside = sorted(n for n in count if n not in allowed)
+    for label, found in (
+        ("missing questions", missing),
+        ("duplicate questions", dup),
+        ("questions outside sections", outside),
+    ):
+        if found:
+            errors.append(f"{lang} {label}: " + ", ".join(map(str, found)))
+    if len(ints) != len(nums):
+        errors.append(lang + " invalid question number")
+    return errors
+
+
+def _score(n):
+    s = n.get("score") if isinstance(n, dict) else None
+    return None if s in (None, "") else scores.parse(s)
+
+
+def score_checks(i, q, sections):
+    """Validate scores of one question block.
+
+    Returns ``(errors, unsupported)``; ``unsupported`` lists ``(path, node)``
+    pairs whose printed score is not in a supported format.
+    """
+    errors, unsupported = [], []
+    for path, n in nodes(q):
+        s = n.get("score")
+        if (
+            s not in (None, "")
+            and scores.parse(s) is None
+            and n.get("kind") != "section"
+        ):
+            unsupported.append((path, n))
+    number = q.get("number")
+    own = _score(q)
+    if q.get("kind") == "question" and isinstance(number, int) and own is not None:
+        sec = next(
+            (
+                s
+                for s in sections
+                if isinstance(s.get("first"), int)
+                and isinstance(s.get("last"), int)
+                and s["first"] <= number <= s["last"]
+            ),
+            None,
+        )
+        try:
+            points = Fraction(str(sec["points"])) if sec else None
+        except ValueError:
+            points = None
+        if points is not None and own != points:
+            errors.append(f"score {i}")
+    for _, n in nodes(q):
+        target = _score(n)
+        if target is None:
+            continue
+        parts = n.get("parts")
+        if isinstance(parts, list):
+            vals = [_score(p) for p in parts if isinstance(p, dict) and p.get("score")]
+            if vals and None not in vals and sum(vals, Fraction(0)) != target:
+                errors.append(f"part score {i}")
+        alts = n.get("alternatives")
+        if isinstance(alts, list) and any(_score(a) != target for a in alts):
+            errors.append(f"alternative score {i}")
+    return errors, unsupported
+
+
 def fingerprint(doc, w):
     files = {
         q["asset"]: digest(asset(w, q["asset"]))
@@ -213,18 +403,35 @@ def verify(w, pdf, langs=None):
     for reason in d.get("flags", []):
         issue("P0", reason, {}, -1, "")
     expected = []
-    total = 0
-    for sec in d["sections"]:
-        a, b, t, p = (sec[k] for k in ["first", "last", "take", "points"])
-        if not (
-            a == len(expected) + 1 and a <= b <= 1000 and 0 < t <= b - a + 1 and p > 0
-        ):
-            errors.append("section range")
+    valid = []
+    for k, sec in enumerate(d["sections"]):
+        try:
+            a, b, t, p = (sec[x] for x in ["first", "last", "take", "points"])
+            ok = all(isinstance(v, int | float) for v in (a, b, t, p))
+        except (KeyError, TypeError):
+            ok = False
+        if not ok:
+            errors.append(f"section range {k + 1}")
+            continue
+        if a != len(expected) + 1:
+            errors.append(f"section order {k + 1}")
+            continue
+        if not (a <= b <= 1000 and 0 < t <= b - a + 1 and p > 0):
+            errors.append(f"section range {k + 1}")
             continue
         expected.extend(range(a, b + 1))
-        total += p * t
-    if not expected or total != d["meta"].get("maximum"):
-        errors.append("optional score mismatch or missing sections")
+        valid.append(sec)
+    total = scores.maximum(valid)
+    shown = int(total) if total.denominator == 1 else float(total)
+    try:
+        stated = Fraction(str(d["meta"].get("maximum")))
+    except (ValueError, ZeroDivisionError):
+        stated = None
+    if not expected:
+        errors.append("missing sections")
+    if stated is None or total != stated:
+        errors.append(f"maximum score mismatch: computed {shown}, source {stated}")
+    errors.extend(section_equation_errors(d, active))
     if not d["blocks"]:
         errors.append("missing questions")
     if not d["languages"] or len(set(d["languages"])) != len(d["languages"]):
@@ -233,8 +440,7 @@ def verify(w, pdf, langs=None):
         items = [q for q in d["blocks"] if q["lang"] == lang]
         if not d["instructions"].get(lang):
             errors.append(lang + " instructions missing")
-        if [q.get("number") for q in items if q["kind"] == "question"] != expected:
-            errors.append(lang + " numbering")
+        errors.extend(numbering_errors(lang, items, expected))
         if len([q for q in items if q["kind"] == "section"]) != len(d["sections"]):
             errors.append(lang + " section instructions")
     for i, q in enumerate(d["blocks"]):
@@ -319,23 +525,19 @@ def verify(w, pdf, langs=None):
             for n in flat
         ):
             errors.append(f"table {i}")
-        if (
-            q.get("number")
-            and q.get("score")
-            and re.fullmatch(r"[0-9+. ½]+", str(q["score"]))
-        ):
-            points = next(
-                (
-                    sec["points"]
-                    for sec in d["sections"]
-                    if sec["first"] <= q["number"] <= sec["last"]
-                ),
-                None,
-            )
-            if points != sum(
-                float(v.strip().replace("½", "0.5")) for v in str(q["score"]).split("+")
-            ):
-                errors.append(f"score {i}")
+        if q["lang"] in active:
+            score_errs, unsupported = score_checks(i, q, d["sections"])
+            errors.extend(score_errs)
+            for path, n in unsupported:
+                issue(
+                    "P0",
+                    "Unsupported score format: " + repr(n.get("score")),
+                    q,
+                    i,
+                    n,
+                    path=path,
+                    digest=content_digest(n, w),
+                )
         for field in ["parts", "options"]:
             if (
                 "expected_" + field in q
@@ -467,7 +669,7 @@ def verify(w, pdf, langs=None):
         "structural_errors": errors,
         "critical": critical,
         "noncritical": len(review) - critical,
-        "optional_maximum": total,
+        "optional_maximum": shown,
         "questions": len(expected),
         "ready_for_review": ready,
         "academically_verified": signed,

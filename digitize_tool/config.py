@@ -76,7 +76,9 @@ def resolve(question_languages=None, lang=None):
         parts = tuple(sorted(str(lang).split("+")))
         if parts != tuple(sorted(ocr_languages(langs).split("+"))):
             raise ValueError(
-                "--lang " + str(lang) + " does not match --question-languages "
+                "--lang "
+                + str(lang)
+                + " does not match --question-languages "
                 + ",".join(langs)
             )
     return langs

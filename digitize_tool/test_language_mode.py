@@ -38,7 +38,9 @@ class LanguageMode(unittest.TestCase):
 
     def scanned_pdf(self):
         im = np.full((1100, 800), 255, np.uint8)
-        cv2.putText(im, "1. Find the speed", (50, 400), cv2.FONT_HERSHEY_SIMPLEX, 1, 0, 2)
+        cv2.putText(
+            im, "1. Find the speed", (50, 400), cv2.FONT_HERSHEY_SIMPLEX, 1, 0, 2
+        )
         path = self.base / "scan.pdf"
         with fitz.open() as d:
             p = d.new_page()

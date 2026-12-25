@@ -14,7 +14,7 @@ from content_tool.metadata import ROOT
 from .config import guard, resolve
 from .extract import digest, extract
 from .render import fonts, render
-from .review import fingerprint, load, verify, write
+from .review import apply_corrections, fingerprint, load, verify, write
 from .sample import sample
 
 
@@ -56,9 +56,7 @@ def produce(w, out, langs=None):
 def process(a, w, path, out, action):
     if action == "inspect":
         return inspect(path, a.mb, a.pages)
-    langs = resolve(
-        getattr(a, "question_languages", None), getattr(a, "lang", None)
-    )
+    langs = resolve(getattr(a, "question_languages", None), getattr(a, "lang", None))
     safe_work(w)
     if action == "sample":
         if (w / "document.json").exists():
@@ -97,38 +95,11 @@ def process(a, w, path, out, action):
         doc = load(w, "document")
         guard(doc, langs)
         changes = json.loads(a.corrections.read_text("utf8"))
-        seen = set()
-        for r in changes:
-            patch = r.get("corrected")
-            if patch is None:
-                continue
-            index = r["index"]
-            if (
-                index < 0
-                or index in seen
-                or r["id"] != doc["source"].get("checksum", "synthetic")
-                or doc["blocks"][index] != r["value"]
-            ):
-                raise ValueError("Stale or invalid correction")
-            seen.add(index)
-            if not isinstance(patch, dict) or set(patch) - {
-                "text",
-                "math",
-                "asset",
-                "table",
-                "parts",
-                "options",
-                "score",
-                "number",
-                "kind",
-                "unresolved",
-                "printed_number",
-                "status",
-            }:
-                raise ValueError("Use a block correction object")
-            doc["blocks"][index].update(patch)
+        if not isinstance(changes, list):
+            raise ValueError("Corrections must be a list of review items")
+        updated = apply_corrections(doc, changes, w)
         write(w, "document", doc)
-        return {"updated": len(seen)}
+        return {"updated": updated}
     report = verify(w, out, langs)
     if action == "signoff":
         if not report["ready_for_review"] or not a.reviewer or not a.reviewer.strip():

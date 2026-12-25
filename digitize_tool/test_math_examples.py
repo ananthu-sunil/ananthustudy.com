@@ -193,14 +193,18 @@ class EquivalenceTests(unittest.TestCase):
                 self.assertTrue(mathexpr.compare(a, b)["match"], name)
 
     def test_hyphen_and_minus_sign_are_equivalent(self):
-        self.assertEqual(mathexpr.parse_text("x - y"), mathexpr.parse_text("x " + MINUS + " y"))
+        self.assertEqual(
+            mathexpr.parse_text("x - y"), mathexpr.parse_text("x " + MINUS + " y")
+        )
         ml = _mathml(_row(_mi("x"), _mo(MINUS), _mi("y")))
         self.assertTrue(mathexpr.compare("x - y", ml)["match"])
         ml_hyphen = _mathml(_row(_mi("x"), _mo("-"), _mi("y")))
         self.assertTrue(mathexpr.compare("x " + MINUS + " y", ml_hyphen)["match"])
 
     def test_fenced_fraction_operand_is_equivalent(self):
-        bare = _mathml("<mfrac>" + _row(_mi("a"), _mo("+"), _mi("b")) + _mi("c") + "</mfrac>")
+        bare = _mathml(
+            "<mfrac>" + _row(_mi("a"), _mo("+"), _mi("b")) + _mi("c") + "</mfrac>"
+        )
         fenced = _mathml(
             "<mfrac>"
             + _row(_mo("("), _mi("a"), _mo("+"), _mi("b"), _mo(")"))
@@ -215,7 +219,12 @@ class EquivalenceTests(unittest.TestCase):
 class RegressionTests(unittest.TestCase):
     def test_ascii_multi_char_operators_map_to_symbols(self):
         # Regression: ">=" stayed ASCII in parse_text but "\u2265" in MathML.
-        for ascii_op, sym in (("<=", "\u2264"), (">=", "\u2265"), ("!=", "\u2260"), ("->", "\u2192")):
+        for ascii_op, sym in (
+            ("<=", "\u2264"),
+            (">=", "\u2265"),
+            ("!=", "\u2260"),
+            ("->", "\u2192"),
+        ):
             with self.subTest(op=ascii_op):
                 self.assertEqual(
                     mathexpr.parse_text("a " + ascii_op + " b"),

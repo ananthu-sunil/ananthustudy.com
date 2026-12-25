@@ -47,7 +47,11 @@ def render(e):
 
 
 def copy(e):
-    return {"terms": [dict(t) for t in e["terms"]], "ops": list(e["ops"]), "lead": e["lead"]}
+    return {
+        "terms": [dict(t) for t in e["terms"]],
+        "ops": list(e["ops"]),
+        "lead": e["lead"],
+    }
 
 
 def mutations(e):
@@ -94,9 +98,7 @@ class MutationDetectionProperties(unittest.TestCase):
         s = render(e)
         original = mathexpr.parse_text(s)
         # Control: the unmutated expression matches its own MathML.
-        self.assertTrue(
-            mathexpr.compare(s, mathexpr.to_mathml(original))["match"], s
-        )
+        self.assertTrue(mathexpr.compare(s, mathexpr.to_mathml(original))["match"], s)
         for name, m in mutations(e):
             ms = render(m)
             mutated = mathexpr.parse_text(ms)

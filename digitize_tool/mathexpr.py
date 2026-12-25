@@ -267,13 +267,40 @@ def to_mathml(n):
 # ---------------------------------------------------------------------------
 
 NAMES = [
-    "sin", "cos", "tan", "cot", "sec", "cosec", "log", "ln", "exp", "lim",
-    "kg", "cm", "mm", "km", "Hz", "rad", "mol", "mV", "kPa",
+    "sin",
+    "cos",
+    "tan",
+    "cot",
+    "sec",
+    "cosec",
+    "log",
+    "ln",
+    "exp",
+    "lim",
+    "kg",
+    "cm",
+    "mm",
+    "km",
+    "Hz",
+    "rad",
+    "mol",
+    "mV",
+    "kPa",
 ]
 _NAMES_BY_LENGTH = sorted(NAMES, key=len, reverse=True)
 
-_SUP = dict(zip("\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079\u207a\u207b\u207f", "0123456789+-n"))
-_SUB = dict(zip("\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089\u208a\u208b\u2090\u2091\u2093\u2099", "0123456789+-aexn"))
+_SUP = dict(
+    zip(
+        "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079\u207a\u207b\u207f",
+        "0123456789+-n",
+    )
+)
+_SUB = dict(
+    zip(
+        "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089\u208a\u208b\u2090\u2091\u2093\u2099",
+        "0123456789+-aexn",
+    )
+)
 _NUM = re.compile(r"[0-9]+(?:\.[0-9]+)?|\.[0-9]+")
 _LATIN = re.compile(r"[A-Za-z]+")
 _GREEK = re.compile(r"[\u0391-\u03a9\u03b1-\u03c9\u00b5]")
@@ -515,7 +542,11 @@ def parse_text(s):
     return normalize(node("row", "", parser.seq(0, len(toks))))
 
 
-_OPS = set("=<>\u2264\u2265\u2260\u00b1+\u00d7\u00f7^_\u221a\u2192") | set(_SUP) | set(_SUB)
+_OPS = (
+    set("=<>\u2264\u2265\u2260\u00b1+\u00d7\u00f7^_\u221a\u2192")
+    | set(_SUP)
+    | set(_SUB)
+)
 _SOFT = set("-\u2212/*\u00b7")
 _SENTENCE_END = ".;:?!"
 _JOINED_WORDS = re.compile(r"([A-Za-z]{2,})[-/]([A-Za-z]{2,})")

@@ -75,4 +75,6 @@ def section_errors(rule, printed):
 
 
 def maximum(sections):
-    return sum((Fraction(s["take"]) * Fraction(s["points"]) for s in sections), Fraction(0))
+    return sum(
+        (Fraction(s["take"]) * Fraction(s["points"]) for s in sections), Fraction(0)
+    )
