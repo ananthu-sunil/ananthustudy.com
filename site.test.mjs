@@ -23,3 +23,22 @@ test("Canonical URLs use the configured origin", async () => {
     "https://example.org/question-papers",
   );
 });
+test("Unconfigured previews omit canonical and Open Graph URLs", async () => {
+  delete process.env.SITE_URL;
+  const preview = await import("./src/data.ts?preview");
+  for (const index of preview.pages.keys()) {
+    assert.equal(preview.meta(index).alternates, undefined);
+    assert.equal(preview.meta(index).openGraph.url, undefined);
+  }
+});
+test("Each page uses a distinct description and matches its navigation route", async () => {
+  process.env.SITE_URL = "https://example.org/";
+  const live = await import("./src/data.ts?live");
+  assert.equal(
+    new Set(pages.map((_, i) => live.meta(i).description)).size,
+    pages.length,
+  );
+  for (const [index, [path]] of pages.entries()) {
+    assert.equal(live.meta(index).openGraph.url, "https://example.org" + path);
+  }
+});

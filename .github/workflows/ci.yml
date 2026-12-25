@@ -1,5 +1,7 @@
 name: Website checks
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
 permissions:

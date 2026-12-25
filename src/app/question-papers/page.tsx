@@ -1,4 +1,4 @@
-import { Intro, Classes, Soon } from "../../sections";
+import { Intro, Note, Classes } from "../../sections";
 import { meta } from "../../data";
 export const metadata = meta(1);
 export default function Page() {
@@ -6,7 +6,7 @@ export default function Page() {
     <>
       <Intro index={1} />
       <Classes library />
-      <Soon />
+      <Note kind="papers" />
     </>
   );
 }
