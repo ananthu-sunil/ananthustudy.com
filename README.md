@@ -4,6 +4,10 @@ Learn Smarter. Prepare Better. Achieve More.
 
 A mobile-first exam preparation library starting with Kerala SSLC, Plus One and Plus Two. The long-term aim is to support more boards across India.
 
+## Milestone 4.1 — private reconstruction
+
+[Digitisation setup, reference measurements, review workflow and limitations](docs/digitization.md). The optional Python workflow creates private drafts. Academic sign-off and redistribution approval remain separate.
+
 ## Milestone 4
 
 [Content intake, inventory templates, approvals, benchmarks and M5 checks](docs/content/README.md)

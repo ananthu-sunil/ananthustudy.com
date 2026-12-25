@@ -1,0 +1,36 @@
+@page {size:A4;margin:0}
+*{box-sizing:border-box}
+body{margin:0;color:black;background:white;font:12pt/1.23 Exam,Kerala,Formula,Symbols}
+article{width:210mm;height:296.8mm;position:relative;break-after:page;margin:0 auto}
+article:last-child{break-after:auto}
+main{position:absolute;left:63.7pt;width:466.32pt;top:98pt;height:633pt}
+header,footer{position:absolute;left:63.7pt;width:466.32pt;font-weight:bold}
+header{top:50pt;text-align:center;font:9pt Exam}
+footer{bottom:79pt;display:grid;grid-template-columns:1fr 1fr 1fr}
+footer span:nth-child(2){text-align:center}
+footer span:last-child{text-align:right}
+.reg{margin-left:156pt;line-height:25pt;font-weight:bold}
+h1{letter-spacing:-.55pt;margin:38.5pt 6pt 22pt;padding:4pt 1pt;border:.72pt solid;text-align:center;font:bold 13.92pt/16.5pt Exam,Kerala}
+.row{text-align:center;position:relative;line-height:19pt}
+.row b{font-size:13.92pt}
+.row span{position:absolute;right:0;font:12pt/19pt Exam}
+section{margin-top:10pt;padding:7pt 16pt 5pt;border:.72pt solid;border-radius:15pt;min-height:419.76pt}
+ul{margin:3pt 0 9pt;padding-left:36pt}
+li{padding:0 0 3.5pt;line-height:13.6pt}
+li::marker{font-size:14pt}
+.ml{font:11.1pt/1.6 Kerala,Exam,Formula,Symbols}
+section .ml{font-size:10.8pt}
+.ml li{line-height:15pt;padding-bottom:4pt}
+.ml ul{margin-bottom:0}
+.q{display:grid;grid-template-columns:27pt minmax(0,1fr);padding-bottom:17pt;break-inside:avoid}
+.text{white-space:pre-wrap;text-align:justify;overflow-wrap:anywhere}
+.part{margin:5pt 0 0 18pt}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:5pt 16pt;margin:6pt 0}
+.score{float:right;margin-left:9pt}
+.heading{font-weight:bold;padding:0 0 7pt 27pt}
+img{display:block;max-width:100%;max-height:223pt;object-fit:contain;margin:8pt auto}
+math{font-family:Formula;font-size:12pt}
+table{border-collapse:collapse;margin:8pt auto}
+td{border:.7pt solid;padding:3pt 7pt}
+
+.notice{position:absolute;left:64pt;top:38pt;width:50pt;margin:0}
