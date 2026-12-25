@@ -15,6 +15,7 @@ from playwright.sync_api import sync_playwright
 
 from .config import ENABLE_BILINGUAL_COVER
 from .mathexpr import parse_mathml
+from .pathsafe import is_link
 
 HERE = Path(__file__).parent
 MASTER = json.loads((HERE / "master.json").read_text("utf8"))
@@ -65,7 +66,7 @@ def asset(work, key):
     path = work / key
     if (
         not path.resolve().is_relative_to(work.resolve())
-        or path.is_symlink()
+        or any(is_link(p) for p in (path, *path.parents) if p.is_relative_to(work))
         or path.stat().st_size > 15000000
     ):
         raise ValueError("Unsafe asset")

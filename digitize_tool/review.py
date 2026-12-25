@@ -8,8 +8,10 @@ from content_tool.inspection import inspect
 from content_tool.inventory import atomic, encode
 
 from . import mathexpr, scores
+from . import report as report_html
 from .config import guard, migrate
 from .extract import ML, RISK, digest
+from .pathsafe import is_link
 from .render import CSS, MASTER, asset
 
 
@@ -147,7 +149,7 @@ def _file_digest(w, key):
         return None
     path = w / key
     try:
-        if path.is_symlink() or not path.is_file() or path.stat().st_size > 15000000:
+        if is_link(path) or not path.is_file() or path.stat().st_size > 15000000:
             return None
         return hashlib.sha256(path.read_bytes()).hexdigest()
     except OSError:
@@ -745,6 +747,7 @@ def verify(w, pdf, langs=None):
     }
     write(w, "academic", report)
     write(w, "review", review)
+    atomic(w / "review.html", report_html.html(review, d, w).encode())
     write(
         w,
         "mathematics",
