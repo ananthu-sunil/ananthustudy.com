@@ -1,3 +1,4 @@
+import { resources as catalogue } from "./catalogue/resources";
 import {
   ArrowUpRight,
   BookOpen,
@@ -69,7 +70,9 @@ export function Resources({ home = false }: { home?: boolean }) {
       <div className="wrap blockspace">
         <div className="row">
           <h2>{home ? "Study resources" : "Resource types"}</h2>
-          <span className="status">In preparation</span>
+          <span className="status">
+            {catalogue.length ? "Browse by class" : "In preparation"}
+          </span>
         </div>
         <div className="cards">
           {resources.map(([name, detail], i) => {
@@ -92,7 +95,7 @@ export function Resources({ home = false }: { home?: boolean }) {
 export function Steps() {
   return (
     <section className="wrap blockspace">
-      <h2>How the library will work</h2>
+      <h2>How the library works</h2>
       <ol className="cards grades">
         {[
           "Choose your class",

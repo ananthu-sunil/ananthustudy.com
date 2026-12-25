@@ -1,3 +1,4 @@
+import manifest from "../../public/papers/approved/manifest.json" with { type: "json" };
 import type {
   Board,
   Grade,
@@ -20,7 +21,14 @@ export interface Resource {
   session: string;
   medium: keyof typeof media;
   type: keyof typeof types;
-  status: "available" | "pending" | "unavailable";
+  status: "available" | "pending" | "unavailable" | "external";
+  publisher?: string;
+  attribution?: string;
+  sourceUrl?: string;
+  pageCount?: number;
+  fileSize?: number;
+  sha256?: string;
+  paperId?: string;
   documentRef?: string;
   answerKeyId?: string;
   solutionId?: string;
@@ -29,7 +37,7 @@ export interface Resource {
   added: string;
   updated: string;
 }
-export const resources: readonly Resource[] = [];
+export const resources: readonly Resource[] = manifest as Resource[];
 export function resolveDocument(id: string, records = resources) {
   const item = records.find((r) => r.id === id);
   return item?.status === "available" ? item.documentRef : undefined;

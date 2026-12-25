@@ -4,7 +4,11 @@ Learn Smarter. Prepare Better. Achieve More.
 
 A mobile-first exam preparation library starting with Kerala SSLC, Plus One and Plus Two. The long-term aim is to support more boards across India.
 
-## Milestone 3
+## Milestone 4
+
+[Content intake, inventory templates, approvals, benchmarks and M5 checks](docs/content/README.md)
+
+Use Python 3.12 and Node 24 for content intake. Keep originals and review files outside this repository. No TypeScript edits are needed to add approved documents.
 
 The homepage and footer open filtered views of the Question Papers catalogue. Students can browse subjects and share a selection while materials are being prepared. The PDF study workspace is available to approved documents. The production catalogue remains empty. No database, accounts or deployment are required.
 
@@ -78,7 +82,7 @@ To add a subject, give it a stable kebab-case key in subjects, optionally add al
 | exam | onam, christmas, model, annual, improvement or say, subject to class configuration |
 | year | Board start year (2017) through current year |
 | medium | english or malayalam |
-| type | paper, answer-key or notes |
+| type | paper, answer-key, solution, notes, revision or model |
 | q | Free text up to 120 characters |
 
 The URL is read in the browser after hydration. The initial static page uses the default selection. Selectors combine with AND. Incompatible selections are dropped, malformed filter values produce a notice and unknown keys are ignored. Clear all returns to the base route. Back and forward restore filters. Successive keystrokes within a search edit replace the current history entry.
@@ -88,9 +92,9 @@ Search checks case-insensitive word prefixes across metadata, including aliases,
 ### Resource integration
 
 - **M3** — Pass ResourceCard an actions callback receiving the stable ID. resolveDocument returns an opaque document reference only for available records. Resolve that reference in the viewer layer. Pending, missing or unavailable files have no actions.
-- **M4** — Populate the typed resources array in src/catalogue/resources.ts or replace it with a generated manifest. Supply a unique ID, slug, title, board, class, applicable streams (empty for all), subject, exam, numeric year, separate session, medium, type, status, source, licence, added and updated ISO dates. Use documentRef and answerKeyId when applicable. Validate uniqueness, taxonomy, rights, references and dates before publication. Everything bundled into this client is public. Keep private storage credentials and restricted records out of it.
+- **M4** — The CLI generates public/papers/approved/manifest.json and digest-named PDFs together. Build from a prepared checkout. Keep the committed manifest empty while the pilot is private.
 - **M5** — Preserve query strings on static hosts and serve the same question-papers HTML for every selection. Follow the export notes above. Rebuild when the manifest or year options change.
 
 ### Browser checks
 
-CI runs the six-width catalogue suite and the reader suite against an isolated static export. See [browser setup](docs/study/README.md) for local commands and limitations.
+CI runs the six-width catalogue suite and the Physics and reader suites against an isolated static export. See [browser setup](docs/study/README.md) for local commands and limitations.

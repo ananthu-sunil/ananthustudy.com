@@ -160,7 +160,8 @@ test("Deterministic newest-first order with unique ids", () => {
     ),
     ["b", "a"],
   );
-  assert.deepEqual(discover(resources, {}), []);
+  assert.deepEqual(discover([], {}), []);
+  assert.equal(discover(resources, {}).length, resources.length);
 });
 test("Unavailable cards cannot expose document actions", () => {
   for (const status of ["pending", "unavailable", "available"]) {

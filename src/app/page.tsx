@@ -1,3 +1,4 @@
+import { resources } from "../catalogue/resources";
 import { Classes, Resources, Steps } from "../sections";
 import { meta } from "../data";
 import { ArrowRight, LibraryBig } from "lucide-react";
@@ -18,8 +19,9 @@ export default function Home() {
               starts <em>here.</em>
             </h1>
             <p>
-              We’re bringing Kerala question papers, answer keys and revision
-              notes together, organised by class and subject.
+              {resources.length
+                ? "Browse Kerala study materials by class and subject. Open a paper to read, annotate and revisit important questions."
+                : "We’re bringing Kerala question papers, answer keys and revision notes together, organised by class and subject."}
             </p>
             <div className="actions">
               <a href="/question-papers">

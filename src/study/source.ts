@@ -31,6 +31,7 @@ export function source(
       subjects[item.subject],
       item.year,
       types[item.type],
+      ...(item.attribution ? [item.attribution] : []),
     ].join(" · "),
   };
 }

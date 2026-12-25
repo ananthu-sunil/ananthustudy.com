@@ -47,6 +47,9 @@ export const types = {
   paper: "Question paper",
   "answer-key": "Answer key",
   notes: "Study notes",
+  solution: "Teacher solution",
+  revision: "Revision material",
+  model: "Model paper",
 };
 export type Stream = keyof typeof streams;
 type GradeConfig = {

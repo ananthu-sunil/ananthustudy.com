@@ -239,7 +239,10 @@ export default function Catalogue() {
           </div>
           <div role="status" className="feedback">
             {rows.length ? (
-              <p>{rows.length} matching resources</p>
+              <p>
+                {rows.length} matching{" "}
+                {rows.length === 1 ? "resource" : "resources"}
+              </p>
             ) : (
               <>
                 <FolderClock />

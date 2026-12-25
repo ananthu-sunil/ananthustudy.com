@@ -7,3 +7,9 @@ next-env.d.ts
 public/pdfjs/
 public/papers/test-*.pdf
 out/
+
+.content-private/
+.content-rollback/
+public/papers/approved/*.pdf
+__pycache__/
+.ruff_cache/
