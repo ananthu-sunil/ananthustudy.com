@@ -1,0 +1,283 @@
+@import "tailwindcss";
+body {
+  font-family: "Manrope Variable", sans-serif;
+  color: #101d42;
+  --blue: #344fed;
+}
+.wrap {
+  width: min(89%, 1160px);
+  margin: auto;
+}
+header {
+  position: relative;
+  z-index: 2;
+  background: white;
+  border-bottom: 1px solid #e5eaf8;
+}
+header .wrap {
+  height: 80px;
+}
+.brand,
+#links,
+.actions,
+.pill,
+.actions a {
+  align-items: center;
+}
+.brand,
+.pill,
+.actions a {
+  display: inline-flex;
+  gap: 10px;
+}
+.brand {
+  font-size: 23px;
+  letter-spacing: -1px;
+  font-weight: 850;
+}
+.brand svg,
+.actions a:first-child {
+  background: var(--blue);
+  color: white;
+}
+.brand svg {
+  padding: 7px;
+  border-radius: 12px;
+}
+strong,
+em,
+a:hover,
+[aria-current],
+.label {
+  color: var(--blue);
+  font-style: normal;
+}
+#links {
+  gap: clamp(15px, 3vw, 42px);
+  font-size: 15px;
+  font-weight: 700;
+}
+#links a {
+  padding: 12px 0;
+  border-bottom: 2px solid transparent;
+}
+#links [aria-current] {
+  border-color: currentColor;
+}
+section.wrap,
+section > .wrap,
+footer {
+  padding-block: 68px;
+}
+.tint,
+footer,
+.hero {
+  background: #f5f8ff;
+}
+.hero {
+  background: linear-gradient(110deg, #f8fbff, #eef2ff);
+}
+h1,
+h2,
+h3 {
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(40px, 5.25vw, 72px);
+  line-height: 1.06;
+  margin: 22px 0;
+  text-wrap: wrap;
+}
+h2 {
+  font-size: clamp(29px, 3vw, 40px);
+  line-height: 1.18;
+  margin-bottom: 32px;
+}
+h3 {
+  font-size: 22px;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+p {
+  font-size: 17px;
+  line-height: 1.7;
+  color: #50607b;
+  max-width: 58ch;
+}
+.hero p {
+  max-width: 52ch;
+}
+.pill,
+.status {
+  background: #e5ebff;
+  color: #3048c4;
+  border-radius: 30px;
+  font-size: 13px;
+  font-weight: 750;
+  padding: 8px 14px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 13px;
+  margin-top: 32px;
+}
+.actions a {
+  padding: 16px 20px;
+  font-size: 15px;
+  font-weight: 750;
+  border: 1px solid #d6def2;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 10px #16267509;
+}
+.actions a:first-child {
+  border-color: transparent;
+  box-shadow: 0 7px 18px #344fed30;
+}
+.card {
+  padding: 28px;
+  border-radius: 20px;
+  border: 1px solid #dfe6f4;
+  background: white;
+  box-shadow: 0 6px 22px #15266408;
+}
+.card p,
+footer p {
+  margin: 15px 0 0;
+  font-size: 16px;
+}
+.tile {
+  width: 58px;
+  height: 58px;
+  padding: 14px;
+  background: #eaf0ff;
+  color: #344fed;
+  border-radius: 16px;
+}
+.card:nth-child(2) .tile {
+  background: #e0f8f5;
+  color: #008478;
+}
+.card:nth-child(3) .tile {
+  background: #f3ebff;
+  color: #8342dc;
+}
+.label {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.label + h2 {
+  margin-top: 10px;
+}
+.status {
+  display: inline-block;
+  margin-top: 20px;
+}
+.card:target,
+a.card:hover {
+  border-color: var(--blue);
+  box-shadow: 0 9px 22px #344fed19;
+}
+ol strong {
+  font-size: 34px;
+}
+.banner {
+  background: #192c73;
+  color: white;
+  padding: clamp(25px, 5vw, 68px);
+  border-radius: 24px;
+}
+.banner p {
+  color: #e3ebff;
+}
+.banner h2 {
+  margin: 18px 0;
+}
+footer a:not(.brand) {
+  display: block;
+  padding-top: 12px;
+  font-size: 15px;
+}
+small {
+  display: block;
+  margin-top: 24px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  a {
+    transition:
+      transform 0.2s,
+      color 0.2s,
+      box-shadow 0.2s;
+  }
+  a.card:hover,
+  .actions a:hover {
+    transform: translateY(-4px);
+  }
+}
+@media (max-width: 1023px) {
+  .hero {
+    text-align: center;
+  }
+  .hero p {
+    margin: auto;
+  }
+  .actions {
+    justify-content: center;
+  }
+  .hero svg.w-full {
+    max-width: 340px;
+    margin-top: 24px;
+  }
+  .card {
+    padding: 19px;
+  }
+  .tile {
+    width: 42px;
+    height: 42px;
+    padding: 9px;
+  }
+}
+@media (max-width: 767px) {
+  header .wrap {
+    height: 68px;
+  }
+  .brand {
+    font-size: 20px;
+  }
+  #links {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    padding: 16px 6%;
+    background: white;
+    box-shadow: 0 18px 24px #17275713;
+    flex-direction: column;
+    align-items: start;
+    gap: 2px;
+  }
+  section.wrap,
+  section > .wrap,
+  footer {
+    padding-block: 40px;
+  }
+  .actions a {
+    width: 100%;
+    justify-content: center;
+  }
+  .pill {
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+  p {
+    font-size: 16px;
+  }
+  h1 {
+    font-size: clamp(34px, 10vw, 48px);
+  }
+}
