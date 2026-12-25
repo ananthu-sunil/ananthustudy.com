@@ -8,6 +8,7 @@ import {
   revisions,
   fresh,
   validate,
+  importBackup,
 } from "../src/study/model.ts";
 import { source, related, pageNumber, back } from "../src/study/source.ts";
 import { save, load } from "../src/study/storage.ts";
@@ -126,4 +127,85 @@ test("Backup validation isolates content versions and documents", () => {
 test("Restricted storage surfaces errors instead of reporting saved", async () => {
   await assert.rejects(load("doc", 1));
   await assert.rejects(save(session));
+});
+
+test("Aggregate limits reject combined strokes, text, bookmarks and unknown fields", () => {
+  const read = (patch) =>
+    importBackup(JSON.stringify({ ...session, ...patch }), session.key, 2);
+  assert.equal(read({ marks: [m] }).marks.length, 1);
+  for (const patch of [
+    { bookmarks: [1, 1] },
+    { marks: [{ ...m, extra: {} }] },
+    { extra: [] },
+    {
+      marks: Array.from({ length: 6 }, (_, i) => ({
+        ...m,
+        id: String(i),
+        points: Array(45000).fill([0, 1]),
+      })),
+    },
+    {
+      marks: Array.from({ length: 260 }, (_, i) => ({
+        ...m,
+        id: String(i),
+        note: "a".repeat(4000),
+      })),
+    },
+  ])
+    assert.throws(() => read(patch), /complexity/);
+});
+test("Delayed writes serialize, failed saves do not block newer edits, reload waits for pending writes", async (t) => {
+  let value,
+    opens = 0;
+  const db = {
+    transaction() {
+      const tx = {
+        objectStore: () => ({
+          put(v) {
+            setTimeout(
+              () => {
+                if (v.page === 2) {
+                  tx.error = Error("quota");
+                  tx.onabort();
+                } else {
+                  value = v;
+                  tx.oncomplete();
+                }
+              },
+              v.page === 1 ? 35 : 1,
+            );
+          },
+          get() {
+            const r = { result: value };
+            queueMicrotask(() => r.onsuccess());
+            return r;
+          },
+        }),
+      };
+      return tx;
+    },
+  };
+  const old = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
+  Object.defineProperty(globalThis, "indexedDB", {
+    configurable: true,
+    value: {
+      open() {
+        const r = { result: db };
+        setTimeout(() => r.onsuccess(), opens++ === 0 ? 20 : 0);
+        return r;
+      },
+    },
+  });
+  t.after(() => {
+    if (old) Object.defineProperty(globalThis, "indexedDB", old);
+    else delete globalThis.indexedDB;
+  });
+  const { save, load } = await import("../src/study/storage.ts?delayed");
+  const results = Promise.allSettled(
+    [1, 2, 3, 4].map((page) => save({ ...session, page })),
+  );
+  const restored = await load(session.key, 4);
+  assert.equal(restored.page, 4);
+  assert.equal(opens, 1);
+  assert.equal((await results)[1].status, "rejected");
 });

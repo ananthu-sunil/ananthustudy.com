@@ -126,6 +126,60 @@ export function revisions(marks: Mark[], category?: string) {
     )
     .sort((a, b) => a.page - b.page || a.created - b.created);
 }
+// Additional limits apply to external input, not existing local sessions.
+export function importBackup(
+  text: string,
+  key: string,
+  count: number,
+): Session {
+  if (text.length > 16000000) throw Error("Backup too large");
+  const v = JSON.parse(text) as Session;
+  const fail = () => {
+    throw Error("Unsupported backup complexity");
+  };
+  const fields = new Set(Object.keys(fresh(key)));
+  if (
+    !v ||
+    Object.keys(v).some((k) => !fields.has(k)) ||
+    !Array.isArray(v.bookmarks) ||
+    v.bookmarks.length > Math.min(count, 10000) ||
+    new Set(v.bookmarks).size !== v.bookmarks.length ||
+    !Array.isArray(v.marks) ||
+    v.marks.length > 10000
+  )
+    fail();
+  const allowed = new Set([
+    "id",
+    "document",
+    "page",
+    "kind",
+    "points",
+    "color",
+    "width",
+    "category",
+    "label",
+    "note",
+    "created",
+    "modified",
+    "angle",
+  ]);
+  let points = 0,
+    chars = 0;
+  for (const m of v.marks) {
+    if (
+      !m ||
+      Object.keys(m).some((k) => !allowed.has(k)) ||
+      !Array.isArray(m.points) ||
+      typeof m.label !== "string" ||
+      typeof m.note !== "string"
+    )
+      fail();
+    points += m.points.length;
+    chars += m.label.length + m.note.length;
+    if (points > 250000 || chars > 1000000) fail();
+  }
+  return validate(v, key, count);
+}
 export function validate(value: unknown, key: string, count: number): Session {
   const v = value as Session;
   const page = (n: number) => Number.isInteger(n) && n > 0 && n <= count;

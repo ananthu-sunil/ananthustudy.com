@@ -62,7 +62,7 @@ import {
   project,
   replace,
   revisions,
-  validate,
+  importBackup,
   type Mark,
   type Kind,
   type Tool,
@@ -151,14 +151,14 @@ export default function Workspace({ loaded }: { loaded: Loaded }) {
 }
 function Desk({ loaded, pages, initial, blocked }: Ready & { loaded: Loaded }) {
   const { doc, bytes, info, key, from } = loaded;
-  const { s, update, status, flush } = useSession(initial, blocked);
+  const { s, update, status, leave } = useSession(initial, blocked);
   const [h, commit] = useState<History>({
     past: [],
     marks: s.marks,
     future: [],
   });
   const [tool, choose] = useState<Tool>("Read"),
-    [color, ink] = useState("#373bce"),
+    [picked, ink] = useState<string>(),
     [width, stroke] = useState(3);
   const [panel, open] = useState(""),
     [focus, expand] = useState(false),
@@ -177,6 +177,7 @@ function Desk({ loaded, pages, initial, blocked }: Ready & { loaded: Loaded }) {
   const restore = useRef(true),
     jumping = useRef(false);
   const range = useRef<Range | null>(null);
+  const color = picked ?? (tool === "Highlighter" ? "#ffca28" : "#373bce");
   const total = pages.length;
   const left = panel === "Pages";
   const matches = revisions(s.marks, filter);
@@ -209,7 +210,10 @@ function Desk({ loaded, pages, initial, blocked }: Ready & { loaded: Loaded }) {
       kind,
       points,
       color:
-        kind === "Highlighter" || kind === "Highlight text" ? "#ffca28" : color,
+        picked ??
+        (kind === "Highlighter" || kind === "Highlight text"
+          ? "#ffca28"
+          : color),
       width,
       category: "Important",
       label: "",
@@ -374,8 +378,6 @@ function Desk({ loaded, pages, initial, blocked }: Ready & { loaded: Loaded }) {
       choose("Read");
     } else {
       choose(kind);
-      if (kind === "Highlighter") ink("#ffca28");
-      if (kind === "Pen") ink("#373bce");
     }
     if (panel === "Tools") open("");
   }
@@ -565,7 +567,7 @@ function Desk({ loaded, pages, initial, blocked }: Ready & { loaded: Loaded }) {
     if (!file) return;
     try {
       if (file.size > 16000000) throw Error();
-      const data = validate(JSON.parse(await file.text()), key, total);
+      const data = importBackup(await file.text(), key, total);
       if (confirm("Replace marks, bookmarks and settings for this document?")) {
         commit({ marks: data.marks, past: [], future: [] });
         view(data);
@@ -581,7 +583,7 @@ function Desk({ loaded, pages, initial, blocked }: Ready & { loaded: Loaded }) {
     >
       {!focus && (
         <div className="docbar">
-          <a aria-label="Back to catalogue" href={back(from)} onClick={flush}>
+          <a aria-label="Back to catalogue" href={back(from)} onClick={leave}>
             <ArrowLeft />
           </a>
           <span className="mark" />
@@ -1032,7 +1034,7 @@ function Desk({ loaded, pages, initial, blocked }: Ready & { loaded: Loaded }) {
                 {related(info.id).map((r) => (
                   <a
                     key={r.id}
-                    onClick={flush}
+                    onClick={leave}
                     href={
                       "/study?" +
                       new URLSearchParams({ id: r.id, from: from ?? "" })

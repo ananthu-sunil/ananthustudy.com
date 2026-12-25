@@ -27,7 +27,7 @@ export default function Reader() {
       returnTo(back(from));
       let info = source(id);
       if (
-        process.env.NEXT_PUBLIC_STUDY_TEST === "1" &&
+        process.env.STUDY_FIXTURES_ENABLED === "1" &&
         /^test-(text|scan|large|rotated|broken|missing)$/.test(id)
       )
         info = {
@@ -47,10 +47,12 @@ export default function Reader() {
       });
       if (!response.ok) throw Error();
       const bytes = new Uint8Array(await response.arrayBuffer());
+      if (abort.signal.aborted) return;
       const hash = Array.from(
         new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
         (n) => n.toString(16).padStart(2, "0"),
       ).join("");
+      if (abort.signal.aborted) return;
       const pdf = await import("pdfjs-dist/legacy/build/pdf.mjs");
       if (abort.signal.aborted) return;
       const base = location.origin + "/pdfjs/" + pdf.version + "/";
@@ -63,7 +65,10 @@ export default function Reader() {
         enableXfa: false,
         maxImageSize: 32000000,
       });
-      destroy = () => void task.destroy();
+      destroy = () => {
+        destroy = undefined;
+        void task.destroy().catch(() => {});
+      };
       const doc = await task.promise;
       if (!abort.signal.aborted)
         set({
@@ -76,6 +81,7 @@ export default function Reader() {
         });
     }
     open().catch(() => {
+      destroy?.();
       if (!abort.signal.aborted)
         show(
           "This PDF could not be opened. It may be missing, damaged or password protected.",

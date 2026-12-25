@@ -134,6 +134,23 @@ try {
   console.log("desktop passed");
   await p.goto(root + "test-rotated&page=1");
   await p.waitForSelector('.sheet[data-angle="90"] .ink');
+  await click("Highlighter");
+  await draw(0.2, 0.2, 0.4, 0.2);
+  await p.getByLabel("Back to catalogue").click();
+  await p.waitForURL("**/question-papers");
+  await p.goto(root + "test-rotated&page=1");
+  await click("Downloads and settings");
+  await download("Back up JSON", "navigation.json");
+  assert.equal(
+    JSON.parse(readFileSync(dir + "/navigation.json")).marks[0].color,
+    "#ffca28",
+  );
+  await click("Close panel");
+  await click("Revision panel");
+  await click("All notes & marks");
+  await click("Edit mark");
+  await click("Delete mark");
+  await click("Close panel");
   await click("Rectangle");
   await draw(0.2, 0.2, 0.6, 0.6);
   await click("Downloads and settings");
@@ -152,7 +169,20 @@ try {
     sel.addRange(range);
   });
   await click("More tools");
+  await click("Use #15803d");
   await click("Highlight text");
+  await click("Highlighter");
+  await draw(0.2, 0.28, 0.4, 0.28);
+  await click("Downloads and settings");
+  await download("Back up JSON", "colours.json");
+  const marks = JSON.parse(readFileSync(dir + "/colours.json")).marks;
+  for (const kind of ["Highlight text", "Highlighter"])
+    assert.ok(
+      marks.some((m) => m.kind === kind && m.color === "#15803d"),
+      kind,
+    );
+  await click("Close panel");
+  await click("Undo");
   await click("Undo");
   await click("Pages and bookmarks");
   await p.getByText("Document outline").click();
