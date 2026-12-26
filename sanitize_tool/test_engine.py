@@ -41,12 +41,12 @@ def fixture(path, mode="banner"):
                     render_mode=1,
                 )
                 p.set_rotation(90)
-            if mode == "logo":
+            if mode in ("logo", "interior"):
                 im = np.zeros((20, 55, 3), dtype=np.uint8)
                 im[:, :25, 0] = 255
                 im[:, 25:, 2] = 200
                 p.insert_image(
-                    (40, 30, 95, 50),
+                    (40, 30, 95, 50) if mode == "logo" else (40, 170, 95, 190),
                     pixmap=fitz.Pixmap(fitz.csRGB, 55, 20, im.tobytes(), False),
                 )
             if mode == "vector":
@@ -198,6 +198,24 @@ class Tests(unittest.TestCase):
         fixture(self.src, "reference")
         process(self.src, self.out, self.work, DEFAULT, self.authorize())
         self.assertEqual(sha(self.src), sha(self.out))
+
+    def test_untagged_interior(self):
+        fixture(self.src, "interior")
+        process(self.src, self.out, self.work, DEFAULT, self.authorize())
+        self.assertEqual(sha(self.out), sha(self.src))
+
+    def test_stale_authorization(self):
+        fixture(self.src)
+        auth = self.authorize()
+        with self.assertRaisesRegex(ValueError, "Stale"):
+            process(self.src, self.out, self.work, DEFAULT | {"threshold": 0.96}, auth)
+        self.assertFalse(self.out.exists())
+
+    def test_dry_run(self):
+        fixture(self.src)
+        r = process(self.src, self.out, self.work, DEFAULT, {}, dry=True)
+        self.assertTrue(r["dry_run"])
+        self.assertFalse(self.out.exists() or self.work.exists())
 
     def test_clean(self):
         fixture(self.src, "clean")

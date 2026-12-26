@@ -1,3 +1,5 @@
+import re
+
 from .pathsafe import read
 
 DEFAULT = {
@@ -69,12 +71,16 @@ def grants(path):
                 "promotional_only",
             }
             or row.get("promotional_only") is not True
+            or not re.fullmatch("[0-9a-f]{64}", str(row.get("sha256", "")))
             or not all(
                 isinstance(row.get(k), str) and row[k].strip()
                 for k in ("evidence", "reviewer", "sha256")
             )
             or not isinstance(row["ids"], list)
-            or not all(isinstance(i, str) and len(i) == 24 for i in row["ids"])
+            or not all(
+                isinstance(i, str) and re.fullmatch("[0-9a-f]{24}", i)
+                for i in row["ids"]
+            )
             or row["sha256"] in result
         ):
             raise ValueError("Provide one specific reviewed authorization per SHA-256")

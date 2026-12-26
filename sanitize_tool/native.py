@@ -93,6 +93,18 @@ def candidates(doc, page, stream, profile, base):
     if len(before) > 100000 or len(ops) > 100000:
         raise ValueError("Operation limit")
     whole = independent(page, stream)
+    page_has_term = match("".join(chr(c[0]) for c in before), terms)
+    marked = []
+    active = set()
+    for idx, (args, op) in enumerate(ops):
+        if op in (b"BDC", b"BMC"):
+            marked.append("Watermark" in str(args))
+        elif op == b"EMC" and marked:
+            marked.pop()
+        if any(marked):
+            active.add(idx)
+        if len(marked) > 64:
+            raise ValueError("Marked content nesting limit")
     budget = 16
     for a, b in groups(ops):
         chunk = ops[a:b]
@@ -108,9 +120,7 @@ def candidates(doc, page, stream, profile, base):
             and not any(
                 match(str(args), terms) for args, t in chunk if t in (b"TJ", b"Tj")
             )
-            and not any(
-                match("".join(chr(c[0]) for c in before), [term]) for term in terms
-            )
+            and not page_has_term
         ):
             continue
         if budget <= 0:
@@ -142,11 +152,7 @@ def candidates(doc, page, stream, profile, base):
                 continue
             x, y, u, v = rect
             area = (u - x) * (v - y)
-            tagged = any(
-                "Watermark" in str(args)
-                for args, t in ops[max(0, a - 12) : a]
-                if t == b"BDC"
-            )
+            tagged = a in active
             if not lost and area > 0.16 and not tagged:
                 continue
             if not lost and not (vector or image):
@@ -168,6 +174,18 @@ def candidates(doc, page, stream, profile, base):
                 t in (b"q", b"Q", b"cm", b"Do", b"gs") for t in tokens
             )
             reason = ""
+            # A small edit can be one piece of a fragmented scan, not a logo.
+            # Never offer to detach unmarked interior image or mask fragments.
+            if image and not tagged and not (v <= 0.2 or y >= 0.8):
+                reason = "Untagged interior artwork or scan fragment"
+            if image:
+                name = next(str(args[0]).lstrip("/") for args, t in chunk if t == b"Do")
+                if any(
+                    item[7] == name
+                    and doc.xref_get_key(item[0], "ImageMask")[1] == "true"
+                    for item in page.get_images()
+                ):
+                    reason = "Image mask may contain academic ink"
             if not lost:
                 paints = Counter(page.get_bboxlog()) - Counter(target.get_bboxlog())
                 if sum(paints.values()) != 1 or any(

@@ -64,6 +64,8 @@ def process(src, out, work, profile, grants, action="sanitize", dry=False):
         "input_sha256": digest,
         "engine": VERSION,
         "profile": profile,
+        "source_url": grant.get("url", ""),
+        "source_attribution": grant.get("attribution", ""),
         "authorization": grant,
     }
     folder = check(work / key(subject), True)
