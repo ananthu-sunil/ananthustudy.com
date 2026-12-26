@@ -40,7 +40,8 @@ class PathSafety(unittest.TestCase):
             junction(link, self.real)
         else:
             symlink(link, self.real)
-        self.addCleanup(lambda: os.path.lexists(link) and os.rmdir(link))
+        remove = os.rmdir if os.name == "nt" else os.unlink
+        self.addCleanup(lambda: os.path.lexists(link) and remove(link))
 
     def each(self):
         return ("junction", "symlink")
