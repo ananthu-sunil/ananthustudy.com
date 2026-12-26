@@ -45,3 +45,64 @@ jobs:
           node tests/browser.mjs
           node tests/reader.mjs
           node tests/content.mjs
+  digitization:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      matrix:
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -r digitize_tool/requirements.txt -r digitize_tool/qa.txt
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng tesseract-ocr-osd
+      - run: python -m playwright install --with-deps chromium
+      # The master fonts are private and are not available in CI, so the fonts
+      # and chromium (offline bilingual render) checks are expected to fail.
+      # Every other mandatory check must pass.
+      - name: Dependency doctor (fonts are private and expected to be missing)
+        shell: bash
+        run: |
+          python -m digitize_tool doctor > doctor.json || true
+          cat doctor.json
+          python - <<'PY'
+          import json
+          report = json.load(open("doctor.json"))
+          failed = {c["name"] for c in report["checks"] if not c["ok"] and c["mandatory"]}
+          unexpected = failed - {"fonts", "chromium"}
+          print("failed checks:", sorted(failed))
+          raise SystemExit(1 if unexpected else 0)
+          PY
+      - run: python -m ruff check digitize_tool
+      # Tests that render pages need the private fonts and skip with a stated reason.
+      - run: python -m unittest discover -s digitize_tool -t . -v
+  digitization-windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -r digitize_tool/requirements.txt -r digitize_tool/qa.txt
+      - name: Install Tesseract
+        shell: pwsh
+        run: |
+          choco install tesseract --no-progress -y
+          "C:\Program Files\Tesseract-OCR" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+      - run: python -m ruff check digitize_tool
+      # Rendering tests need the private fonts and skip with a stated reason.
+      - run: python -m unittest discover -s digitize_tool -t . -v
+      - name: Parse check of the setup script
+        shell: pwsh
+        run: |
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path scripts/setup-digitization.ps1), [ref]$null, [ref]$errors) | Out-Null
+          if ($errors) { $errors | ForEach-Object { Write-Error $_.Message }; exit 1 }

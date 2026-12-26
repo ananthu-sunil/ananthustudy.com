@@ -1,5 +1,7 @@
-from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 import os
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+
 class Handler(SimpleHTTPRequestHandler):
  def translate_path(self,path):
   f=super().translate_path(path)

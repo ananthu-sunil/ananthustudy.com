@@ -1,8 +1,12 @@
 """Generate original local QA files. No exam content."""
-import os, random
-from reportlab.pdfgen.canvas import Canvas
+import os
+import random
+from pathlib import Path
+
+from PIL import Image, ImageDraw
 from reportlab.lib.utils import ImageReader
-from PIL import Image,ImageDraw
+from reportlab.pdfgen.canvas import Canvas
+
 os.makedirs('public/papers',exist_ok=True)
 for name,count in [('text',4),('rotated',3),('scan',2),('large',80)]:
     pdf=Canvas('public/papers/test-'+name+'.pdf',pagesize=(600,800),invariant=True)
@@ -14,7 +18,7 @@ for name,count in [('text',4),('rotated',3),('scan',2),('large',80)]:
         if name in ('large','scan'):
             im=Image.new('RGB',(1200,1600),'#fffef6')
             d=ImageDraw.Draw(im)
-            d.text((80,65),'Geometry   /   Practice sheet  %02d'%(i+1),fill='#22254a',font_size=46)
+            d.text((80,65),f'Geometry   /   Practice sheet  {i+1:02d}',fill='#22254a',font_size=46)
             rng=random.Random(i)
             for j in range(12):
                 y=200+108*j
@@ -46,4 +50,4 @@ for name,count in [('text',4),('rotated',3),('scan',2),('large',80)]:
             pdf.setFont('Helvetica',11);pdf.drawString(58,62,'Synthetic study document    /    For workspace testing only')
         pdf.showPage()
     pdf.save()
-open('public/papers/test-broken.pdf','wb').write(b'%PDF-1.7\ninvalid')
+Path('public/papers/test-broken.pdf').write_bytes(b'%PDF-1.7\ninvalid')
