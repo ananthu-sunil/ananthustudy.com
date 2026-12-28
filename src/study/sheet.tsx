@@ -68,7 +68,7 @@ export function Sheet({
       canvas,
       viewport: view,
       transform: [ratio, 0, 0, ratio, 0, 0],
-      annotationMode: 0,
+      annotationMode: 1,
     });
     let tl: import("pdfjs-dist").TextLayer | undefined;
     async function run() {
